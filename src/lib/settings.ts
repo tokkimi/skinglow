@@ -15,7 +15,7 @@ export type Settings = {
 
 export const DEFAULTS: Settings = {
   phone: "+41 79 901 49 85", email: "", instagram: "skinglowgeneva",
-  street: "", zip: "1225", city: "Chêne-Bourg", lat: 46.1951, lng: 6.1942,
+  street: "Route de Jussy 2", zip: "1225", city: "Chêne-Bourg", lat: 46.1954586, lng: 6.1994643,
   hours: [null, null, null, null, null, null, null], slot: 30,
   legal_name: "", ide: "", vat_rate: 0, iban: "",
   auto_reminders: true,

@@ -21,6 +21,6 @@ export function openDays(hours: Hours, step: number, duration: number, busy: { s
     return { day, slots };
   });
 }
-/** En attendant les vrais horaires du cabinet : du lundi au samedi, et chaque demande reste à confirmer. */
-export const PROVISOIRES: Hours = [...Array(6).fill({ from: "09:00", to: "18:00" }), null];
+/** Horaires de la fiche Google. Tant que le cabinet ne les a pas validés dans Réglages, chaque demande reste à confirmer. */
+export const PROVISOIRES: Hours = [...Array(6).fill({ from: "09:00", to: "19:00" }), null];
 export const hasHours = (h: Hours) => h.some(Boolean);

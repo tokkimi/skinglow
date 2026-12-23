@@ -6,6 +6,8 @@ import { Photo } from "@/components/site/photo";
 import { Price } from "@/components/site/price";
 import { Steps } from "@/components/site/steps";
 import { WishButton } from "@/components/site/soins-provider";
+import { BeforeAfter } from "@/components/site/before-after";
+import { AVANT_APRES } from "@/content/avant-apres";
 import { PHOTOS } from "@/content/photos";
 import { SOINS, soin } from "@/content/soins";
 import { publicData } from "@/lib/settings";
@@ -22,7 +24,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
   const { soins } = await publicData();
   const s = soins.find((x) => x.id === slug);
   if (!s) notFound();
-  const photo = PHOTOS[s.id as keyof typeof PHOTOS], seance = "soin" in photo ? photo.soin : null;
+  const photo = PHOTOS[s.id as keyof typeof PHOTOS], seance = "soin" in photo ? photo.soin : null, cas = AVANT_APRES[s.id] ?? [];
   const next = soins.filter((x) => x.id !== s.id && x.groupe === s.groupe).slice(0, 3);
   return (
     <>
@@ -54,6 +56,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
           </div>
         </div>
       </section>
+      {cas.length > 0 && <section className="section wrap !pb-0"><h2 className="t2 mb-7 text-center">Avant, après</h2><BeforeAfter cas={cas} /></section>}
       <section className="section wrap">
         <h2 className="t2 text-center">Le soin en {s.etapes.length} étapes</h2>
         <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} soin={s.id} /></div>

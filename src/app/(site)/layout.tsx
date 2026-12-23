@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Avis } from "@/components/site/avis";
 import { Bubble } from "@/components/site/bubble";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
@@ -16,6 +17,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SoinsProvider soins={soins}>
         <Header phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
         <main id="contenu">{children}</main>
+        <Avis />
         <Footer />
         <Bubble phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
       </SoinsProvider>
