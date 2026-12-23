@@ -89,7 +89,7 @@ export type Busy = { id: string; title: string; starts_at: string; duration: num
 type GEvent = { id: string; status: string; summary?: string; transparency?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string }; extendedProperties?: { private?: Record<string, string> } };
 
 /** Lit l'agenda : met à jour nos rendez-vous déplacés, et rend les autres occupations. */
-export async function pull(from = addDays(today(), -7), to = addDays(today(), 60)): Promise<Busy[]> {
+export async function pull(from = addDays(today(), -7), to = addDays(today(), 185)): Promise<Busy[]> {
   if (!canGoogle()) return [];
   try {
     const events: GEvent[] = [];

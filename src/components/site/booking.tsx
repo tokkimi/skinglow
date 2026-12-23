@@ -5,12 +5,12 @@ import { book } from "@/app/(site)/rendez-vous/actions";
 import { chf, longDay, weekday } from "@/lib/dates";
 import type { Hours } from "@/lib/settings";
 import { openDays } from "@/lib/slots";
-import { Close } from "./icons";
+import { Arrow, Close } from "./icons";
 import { MAX_CART, useSoins } from "./soins-provider";
 
 type Me = { first_name: string; last_name: string; email: string; phone: string; remind_by: "whatsapp" | "email" };
 type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
-const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "short", timeZone: "UTC" });
+const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** L'agenda est lu d'avance, pour s'afficher dès l'ouverture de la pop-up, puis rafraîchi derrière. */
 let last: { data: Agenda; at: number } | null = null, flying: Promise<Agenda> | null = null;
@@ -28,6 +28,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const [choose, setChoose] = useState(!initial.length);
   const [step, setStep] = useState<"agenda" | "vous" | "merci">("agenda");
   const [day, setDay] = useState("");
+  const [shown, setShown] = useState("");
   const [time, setTime] = useState("");
   const [by, setBy] = useState<"whatsapp" | "email">("whatsapp");
   const [scan, setScan] = useState("");
@@ -49,8 +50,13 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   // Chaque soin compte pour sa durée réglée dans l'admin, une heure par défaut.
   const duration = Math.max(30, list.reduce((n, s) => n + (s.duration ?? 60), 0));
   const sure = data?.sure ?? false;
-  const days = useMemo(() => (data ? openDays(data.hours, data.step, duration, data.busy).map((d) => ({ ...d, label: longDay(d.day), month: MOIS.format(new Date(`${d.day}T12:00Z`)) })) : []), [data, duration]);
-  const slots = days.find((d) => d.day === day)?.slots ?? [];
+  const days = useMemo(() => (data ? openDays(data.hours, data.step, duration, data.busy) : []), [data, duration]);
+  const byDay = useMemo(() => new Map(days.map((d) => [d.day, d.slots])), [days]);
+  const months = useMemo(() => [...new Set(days.map((d) => d.day.slice(0, 7)))], [days]);
+  // On ouvre sur le premier mois où il reste de la place.
+  const month = shown || (days.find((d) => d.slots.length)?.day ?? days[0]?.day ?? "2026-01").slice(0, 7), at = months.indexOf(month);
+  const turn = (n: number) => { setShown(months[at + n]); if (day.slice(0, 7) !== months[at + n]) { setDay(""); setTime(""); } };
+  const slots = byDay.get(day) ?? [];
   const full = days.length > 0 && !days.some((d) => d.slots.length);
   const priced = list.length > 0 && list.every((s) => s.price != null);
   const total = list.reduce((n, s) => n + (s.promo ?? s.price ?? 0), 0);
@@ -58,7 +64,6 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const when = `${longDay(day || "2026-01-01")} à ${time}`;
   const toggle = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-MAX_CART)); setTime(""); };
   const names = list.map((s) => s.nom).join(", ");
-  const lead = days.length ? weekday(days[0].day) : 0;
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -78,7 +83,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
 
   if (step === "merci")
     return (
-      <div ref={top} className="px-6 pb-10 pt-12 text-center sm:px-10" role="status">
+      <div ref={top} className="px-6 pb-10 pt-2 text-center sm:px-10" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-36" />
         <h2 className="t2 mt-8">Merci {name}, votre rendez-vous est {sure ? "pris" : "demandé"}.</h2>
@@ -96,7 +101,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     );
 
   return (
-    <div ref={top} className="px-5 pb-8 pt-8 sm:px-9">
+    <div ref={top} className="px-5 pb-8 pt-2 sm:px-9">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-24" />
@@ -118,18 +123,18 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
           {failed && <p className="py-10 text-center" role="alert">L’agenda ne répond pas. <button type="button" className="link" onClick={() => void load().catch(() => setFailed(true))}>Réessayer</button></p>}
           {data && (
             <div className="mt-6">
+              <div className="mb-4 flex items-center justify-between">
+                <button type="button" aria-label="Mois précédent" disabled={at <= 0} onClick={() => turn(-1)} className="pick size-11 !rounded-full"><Arrow back /></button>
+                <h3 className="t3 first-letter:uppercase" aria-live="polite">{MOIS.format(new Date(`${month}-01T12:00Z`))}</h3>
+                <button type="button" aria-label="Mois suivant" disabled={at >= months.length - 1} onClick={() => turn(1)} className="pick size-11 !rounded-full"><Arrow /></button>
+              </div>
               <div className="grid grid-cols-7 text-center text-[0.75rem] text-muted" aria-hidden="true">{["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((d) => <span key={d} className="pb-2">{d}</span>)}</div>
               <div className="grid grid-cols-7 gap-y-1">
-                {Array.from({ length: lead }, (_, i) => <span key={i} />)}
-                {days.map((d, i) => {
-                  const n = Number(d.day.slice(8));
-                  return (
-                    <button key={d.day} type="button" aria-pressed={day === d.day} aria-label={d.label} disabled={!d.slots.length} onClick={() => { setDay(d.day); setTime(""); requestAnimationFrame(() => hoursRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); }}
-                      className="relative mx-auto grid aspect-square w-[88%] max-w-10 place-items-center rounded-full tabular-nums transition-shadow disabled:text-line-strong aria-pressed:text-cocoa aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)] [&:not(:disabled):not([aria-pressed=true])]:shadow-[var(--up-sm)]">
-                      {n}{(n === 1 || i === 0) && <span className="absolute bottom-0.5 text-[0.5625rem] leading-none opacity-70">{d.month}</span>}
-                    </button>
-                  );
-                })}
+                {Array.from({ length: weekday(`${month}-01`) }, (_, i) => <span key={i} />)}
+                {Array.from({ length: new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`).map((d, i) => (
+                  <button key={d} type="button" aria-pressed={day === d} aria-label={longDay(d)} disabled={!byDay.get(d)?.length} onClick={() => { setDay(d); setTime(""); requestAnimationFrame(() => hoursRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); }}
+                    className="mx-auto grid aspect-square w-[88%] max-w-10 place-items-center rounded-full tabular-nums disabled:text-line-strong aria-pressed:text-cocoa aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)] [&:not(:disabled):not([aria-pressed=true])]:shadow-[var(--up-sm)]">{i + 1}</button>
+                ))}
               </div>
               {full && <p className="mt-5 text-center">Aucune plage de {heures(duration)} n’est libre d’un seul tenant. Retirez un soin pour voir plus de créneaux.</p>}
               {day && (
@@ -170,13 +175,14 @@ export function BookingDialog({ ids, close }: { ids: string[]; close: () => void
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
+    d?.querySelector<HTMLElement>("[data-start]")?.focus({ preventScroll: true });
     document.documentElement.style.overflow = "hidden";
     return () => { document.documentElement.style.overflow = ""; d?.close(); };
   }, []);
   return (
     <dialog ref={ref} onClose={(e) => e.target === ref.current && close()} onClick={(e) => e.target === ref.current && close()} aria-label="Prendre rendez-vous" className="fiche m-auto w-[min(32rem,calc(100vw-1.5rem))] overflow-hidden rounded-[2rem] bg-bg p-0 text-ink">
-      <button type="button" onClick={close} aria-label="Fermer" className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full bg-bg outline-none focus-visible:bg-bg-soft"><Close /></button>
-      <div className="max-h-[92dvh] overflow-y-auto overscroll-contain"><Booking initial={ids} onClose={close} /></div>
+      <button type="button" onClick={close} aria-label="Fermer" className="ml-auto mr-2.5 mt-2 grid size-11 place-items-center rounded-full"><Close /></button>
+      <div data-start tabIndex={-1} className="max-h-[calc(92dvh-3.5rem)] overflow-y-auto overscroll-contain outline-none"><Booking initial={ids} onClose={close} /></div>
     </dialog>
   );
 }
