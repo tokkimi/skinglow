@@ -43,7 +43,7 @@ create table if not exists sg.appointments (
   note text not null default '', message text not null default '',
   source text not null default 'site' check (source in ('site','scan','admin')),
   remind_by text not null default 'whatsapp' check (remind_by in ('whatsapp','email')),
-  confirmed_at timestamptz, reminded_at timestamptz, google_event_id text not null default '',
+  confirmed_at timestamptz, reminded_at timestamptz, seen_at timestamptz, google_event_id text not null default '',
   created_at timestamptz not null default now()
 );
 create index if not exists appointments_starts on sg.appointments (starts_at);
@@ -103,8 +103,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists number_invoice on sg.invoices;
-create trigger number_invoice before insert on sg.invoices for each row execute function sg.number_invoice();
+create or replace trigger number_invoice before insert on sg.invoices for each row execute function sg.number_invoice();
 
 create or replace function sg.stats(p_days int) returns jsonb language sql stable set search_path = '' as $$
   with bounds as (select (now() at time zone 'Europe/Zurich')::date as today),
