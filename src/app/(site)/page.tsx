@@ -54,7 +54,7 @@ export default async function Home() {
       </section>
 
       <section className="grid gap-y-10 pb-6 sm:grid-cols-3 sm:gap-x-3">
-        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "50% 60%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
+        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "80% 70%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
           <figure key={k} className="text-center">
             <div className="decor"><Photo src={AMBIANCE[k]} pos={pos} sizes="(min-width: 640px) 34vw, 100vw" className="photo-nette aspect-[3/2] w-full" /></div>
             <figcaption className="mx-auto max-w-[20rem] px-5 pt-5"><h3 className="t3">{t}</h3><p className="mt-1 text-ink-soft">{d}</p></figcaption>

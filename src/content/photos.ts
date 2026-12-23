@@ -9,7 +9,7 @@ export const SCANNER = p(3762763);
 export const AMBIANCE = {
   lumiere: p(5069612),
   produits: u("1793539267093-8f8e0df6ee11"),
-  cabine: u("1797675927255-b7a1d9a71111"),
+  cabine: u("1797322596063-102b35b3b36a"),
 };
 
 /** Une photo différente par soin. `pos` : point gardé au centre du cadre. */
