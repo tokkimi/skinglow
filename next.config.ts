@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
-const MAP = "https://tiles.openfreemap.org";
+const MAP = "https://tile.openstreetmap.org";
 
 const security = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -21,7 +21,7 @@ const security = [
       `img-src 'self' data: blob: ${MAP}`,
       "media-src 'self' blob:",
       "font-src 'self' data:",
-      `connect-src 'self' ${MAP}`,
+      `connect-src 'self'`,
       "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",

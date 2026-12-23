@@ -136,7 +136,6 @@ button:disabled { cursor: default; }
 .rail > * { scroll-snap-align: start; }
 @media (min-width: 64rem) { .rail { --side: max(2.5rem, calc(50vw - 36.5rem)); padding-inline: var(--side); margin-inline: calc(50% - 50vw); scroll-padding-inline: var(--side); } }
 
-.maplibregl-ctrl-attrib { font: 11px var(--font-sans); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

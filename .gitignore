@@ -5,4 +5,3 @@ next-env.d.ts
 !.env.example
 *.tsbuildinfo
 .vercel
-public/carte
