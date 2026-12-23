@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Skin Scanner", description: "Analyse
 
 export default async function ScannerPage() {
   const { soins } = await publicData();
-  return <SkinScanner visible={soins.map((s) => s.id)} aside={<ScanVisual tall />} />;
+  return <SkinScanner visible={soins.map((s) => s.id)} aside={<ScanVisual />} />;
 }

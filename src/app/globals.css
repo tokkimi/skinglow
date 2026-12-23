@@ -64,7 +64,7 @@ button:disabled { cursor: default; }
   .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: 1.375rem; }
   .section { padding-block: 3.5rem; }
 
-  .t1, .t2, .t3, .display { font-family: var(--font-title); font-weight: 400; text-wrap: balance; letter-spacing: -0.012em; }
+  .t1, .t2, .t3, .display { font-family: var(--font-title); font-weight: 400; text-wrap: balance; letter-spacing: -0.012em; color: #2b1b11; }
   .t1 { font-size: clamp(1.875rem, 7.4vw, 3rem); line-height: 1.08; letter-spacing: -0.025em; }
   .t2 { font-size: clamp(1.5rem, 5.6vw, 2.125rem); line-height: 1.15; letter-spacing: -0.02em; }
   .t3 { font-size: 1.0625rem; line-height: 1.3; }
@@ -127,33 +127,37 @@ button:disabled { cursor: default; }
 .ribbon > li { flex: 0 0 clamp(9.25rem, 42vw, 14.5rem); margin-right: clamp(1rem, 1.9vw, 1.75rem); }
 .photo { filter: saturate(0.86) sepia(0.06); }
 
-/* Grand visuel d'accueil : la photo se fond dans la couleur de son propre décor. */
-.hero { position: relative; overflow: clip; background: linear-gradient(90deg, #c5beb9, #b3aba6 55%, #a19994); }
-.hero .photo { position: absolute; right: 0; top: 0; height: 100%; width: min(62%, 60rem); object-fit: cover; object-position: 50% 22%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%); mask-image: linear-gradient(90deg, transparent, #000 13%); }
+/* Bandeaux : la photo se fond dans la couleur de son propre décor. */
+.photo-nette { filter: none; }
+.hero, .band { position: relative; overflow: clip; }
+.hero { background: linear-gradient(100deg, #f6f1eb 26%, #eae1d8 52%, #e2d8ce); }
+.band-glass { background: linear-gradient(90deg, #d6c9bb, #e7ded3 50%, #e5dbd1); }
+.band-scan { background: linear-gradient(90deg, #e1d7cd, #d7cabd 50%, #c9b8a6); }
+.hero .photo, .band .photo { display: block; width: 100%; object-fit: cover; }
 @media (max-width: 63.99rem) {
-  .hero .photo { width: 100%; height: 100%; object-position: 50% 0; -webkit-mask-image: none; mask-image: none; }
-  .hero::after { content: ""; position: absolute; inset: 34% 0 0; background: linear-gradient(transparent, rgba(43, 28, 20, 0.72) 70%, rgba(43, 28, 20, 0.86)); }
+  .hero .photo { height: min(56svh, 118vw); -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+  .hero { background: linear-gradient(#e6dcd2, #f7f6f4 74%); }
+  .band .photo { aspect-ratio: 5 / 4; height: auto; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 }
-.glass { position: relative; overflow: clip; background: #a87660; }
-.glass > .photo { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
-.glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgba(74, 38, 24, 0.68) 78%); }
-@media (min-width: 64rem) { .glass::after { background: linear-gradient(90deg, rgba(74, 38, 24, 0.7), rgba(74, 38, 24, 0.35) 42%, transparent 66%); } }
+@media (min-width: 64rem) {
+  .hero, .band { display: grid; align-items: center; }
+  .hero { height: min(43vw, calc(100svh - 4.75rem), 46rem); }
+  .band { height: min(29vw, 29rem); }
+  .hero .photo, .band .photo { position: absolute; top: 0; height: 100%; width: auto; }
+  .hero .photo { right: 0; aspect-ratio: 594 / 382; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%); mask-image: linear-gradient(90deg, transparent, #000 16%); }
+  .band-glass .photo { left: 0; aspect-ratio: 517 / 214; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent); }
+  .band-scan .photo { right: 0; aspect-ratio: 481 / 220; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%); mask-image: linear-gradient(90deg, transparent, #000 14%); }
+}
+/* Photos d'ambiance : décor seulement, ni clic, ni sélection, ni enregistrement. */
+.decor { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Le petit point des étapes : deux rebonds, puis il se repose. */
-.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--cocoa); box-shadow: 0 0 0 5px var(--bg), 3px 5px 10px var(--darker); animation: hop 4.8s 1.2s infinite; }
-.dot-light { background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.24); }
+.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--cocoa); box-shadow: 0 0 0 5px #f7f6f4, 3px 6px 12px 3px var(--darker); animation: hop 4.8s 1.2s infinite; }
 button:hover > span > .dot { animation-play-state: paused; }
 @keyframes hop { 0%, 74%, 100% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 80% { transform: translateY(-11px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 86% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 90% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 94% { transform: scale(1.12, 0.88); } }
-.btn-glass { background: rgba(255, 255, 255, 0.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75); backdrop-filter: blur(8px); }
-.btn-glass:hover { background: #fff; color: var(--ink); box-shadow: none; }
-
 /* Skin Scanner. */
 .scan-card { position: absolute; left: 1rem; bottom: 1rem; width: 12.5rem; padding: 1.1em 1.2em; border-radius: 1.2em; color: #fff; font-size: 0.84rem; line-height: 1.4; border: 1px solid rgba(255, 255, 255, 0.65); background: rgba(150, 98, 78, 0.42); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .scan-line { position: absolute; left: 0; right: 0; top: 0; height: 26%; background: linear-gradient(transparent, rgba(255, 255, 255, 0.34)); border-bottom: 1px solid rgba(255, 255, 255, 0.9); animation: scan 6s ease-in-out infinite alternate; }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(385%); } }
-@media (min-width: 40rem) {
-  .scan-visual { container-type: inline-size; }
-  .sm\:scan-card-wide { left: 4.4%; top: 27.6%; bottom: auto; width: 21.8%; height: 52%; font-size: clamp(0.62rem, 1.6cqw, 1.05rem); padding: 1.75em 1.7em; display: flex; flex-direction: column; justify-content: space-between; background: rgba(178, 126, 104, 0.6); }
-}
 
 /* Fiche d'un soin. */
 .fiche[open] { animation: fiche 0.45s var(--ease); }

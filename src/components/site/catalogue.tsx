@@ -29,7 +29,8 @@ export function Catalogue() {
   return (
     <section className="wrap pb-24 pt-9">
       <h1 className="t2 text-center">Les soins</h1>
-      <p className="small mt-1.5 text-center" role="status">{list.length} soin{list.length > 1 ? "s" : ""}</p>
+      <p className="small mt-1.5 text-center">Luminothérapie incluse après chaque soin du visage</p>
+      <p className="sr-only" role="status">{list.length} soins affichés</p>
       <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5 lg:max-w-[31rem]">
           {ONGLETS.map((o) => <button key={o.id} type="button" aria-pressed={groupe === o.id} onClick={() => setGroupe(o.id)} className="pick h-11 !rounded-full px-1 text-[0.8125rem]">{o.nom}</button>)}

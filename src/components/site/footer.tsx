@@ -6,7 +6,7 @@ const A = "block py-1.5 text-ink-soft hover:text-ink";
 export async function Footer() {
   const { settings: s } = await publicData();
   return (
-    <footer className="border-t border-line pb-28 pt-14 lg:pb-12 lg:pt-20">
+    <footer className="pb-28 pt-14 lg:pb-12 lg:pt-20">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-lg:col-span-2 max-lg:text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
