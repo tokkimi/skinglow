@@ -6,7 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 /** Vrai tant que la base n'est pas branchée : l'admin montre alors des données fictives. */
 export const DEMO = !(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.APP_SECRET);
 
-type Table = "settings" | "admin" | "soins" | "clients" | "appointments" | "invoices" | "expenses" | "events";
+type Table = "settings" | "admin" | "soins" | "accounts" | "clients" | "appointments" | "invoices" | "expenses" | "events";
 type Op = "list" | "insert" | "update" | "upsert" | "delete" | "stats";
 
 const store = globalThis as unknown as { sgDemo?: Promise<PGlite> };
@@ -50,10 +50,11 @@ export const db = {
   stats: (days: number) => api("stats", "", { days }) as Promise<Stats>,
 };
 
-export type Client = { id: string; first_name: string; last_name: string; email: string; phone: string; notes: string; created_at: string };
+export type Account = { id: string; email: string; password_hash: string; first_name: string; last_name: string; phone: string; remind_by: "whatsapp" | "email"; wishlist: string[]; cart: string[]; created_at: string };
+export type Client = { id: string; account_id: string | null; first_name: string; last_name: string; email: string; phone: string; notes: string; created_at: string };
 export type ApptStatus = "demande" | "confirme" | "honore" | "annule" | "absent";
 export type Appointment = {
-  id: string; client_id: string; soins: string[]; starts_at: string | null; duration: number; preference: string;
+  id: string; client_id: string; account_id: string | null; soins: string[]; starts_at: string | null; duration: number; preference: string;
   status: ApptStatus; note: string; message: string; source: "site" | "scan" | "admin"; reminded_at: string | null; confirmed_at: string | null; remind_by: "whatsapp" | "email"; google_event_id: string; created_at: string;
 };
 export type InvoiceLine = { label: string; qty: number; price: number };

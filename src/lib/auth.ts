@@ -8,7 +8,7 @@ const COOKIE = "sg_admin";
 const DAYS = 30;
 type AdminRow = { id: number; password_hash: string | null; activation_hash: string | null };
 
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+export const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 export const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");

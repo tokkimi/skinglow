@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource/gilda-display/400.css";
-import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
 
 const base = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");

@@ -12,7 +12,7 @@ export function AdminNav({ waiting }: { waiting: number }) {
       {TABS.map(([href, label]) => {
         const on = href === "/admin" ? path === href : path.startsWith(href);
         return (
-          <Link key={href} href={href} aria-current={on ? "page" : undefined} className="pick relative h-14 px-1 text-[0.8125rem] font-medium sm:text-[0.9375rem]">
+          <Link key={href} href={href} aria-current={on ? "page" : undefined} className="pick relative h-14 px-1 text-[0.8125rem] font-medium sm:text-[0.8125rem]">
             {label}
             {href.endsWith("rendez-vous") && waiting > 0 && <span className="absolute -right-1 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-cocoa px-1.5 text-xs text-white"><span aria-hidden="true">{waiting}</span><span className="sr-only">{waiting} demandes à confirmer</span></span>}
           </Link>

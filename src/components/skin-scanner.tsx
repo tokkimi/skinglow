@@ -6,6 +6,8 @@ import * as React from "react";
 import { FaceMeshOverlay } from "./scan/face-mesh-overlay";
 import { FaceScanCapture } from "./scan/face-scan-capture";
 import { FaceScanMarkerOverlay } from "./scan/face-scan-marker-overlay";
+import { CameraIcon } from "./site/icons";
+import { Photo } from "./site/photo";
 import { SkinScoreRing } from "./scan/skin-score";
 import { SCAN as t } from "@/content/skin-scan";
 import type { FaceLandmarkPoint } from "@/lib/face-mesh/faceMesh.types";
@@ -38,7 +40,7 @@ async function locate(url: string) {
   try { return { landmarks: (f.detect(i).faceLandmarks?.[0] ?? []) as FaceLandmarkPoint[], size: { width: i.naturalWidth, height: i.naturalHeight } }; } finally { f.close(); }
 }
 
-export function SkinScanner({ visible, aside, children }: { visible: string[]; aside: React.ReactNode; children: React.ReactNode }) {
+export function SkinScanner({ visible, aside }: { visible: string[]; aside: React.ReactNode }) {
   const [phase, setPhase] = React.useState<Phase>("accueil");
   const [consent, setConsent] = React.useState(false);
   const [step, setStep] = React.useState(0);
@@ -86,25 +88,16 @@ export function SkinScanner({ visible, aside, children }: { visible: string[]; a
 
   if (phase === "accueil")
     return (
-      <section ref={top} className="wrap grid items-center gap-14 pb-24 pt-10 lg:grid-cols-2 lg:gap-20 lg:pt-16">
-        <div>
-          {children}
-          <div className="up mt-9 p-6 sm:p-8">
-            <h2 className="t3">Avant de commencer</h2>
-            <ul className="mt-4 grid gap-3 text-ink-soft">
-              <li>La photo est envoyée au service d’analyse le temps de la lecture. Elle n’est jamais enregistrée.</li>
-              <li>Vos résultats restent sur votre écran. Le cabinet ne les reçoit que si vous les joignez à une demande de rendez-vous.</li>
-              <li>C’est une lecture cosmétique : elle ne remplace pas l’avis d’un dermatologue.</li>
-            </ul>
-            <label className="mt-6 flex items-start gap-3 font-medium"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />J’accepte l’analyse de ma photo.</label>
-            <div className="mt-6 flex flex-col gap-4 sm:flex-row">
-              <button type="button" className="btn btn-primary" disabled={!consent} onClick={() => setPhase("camera")}>Ouvrir la caméra</button>
-              <button type="button" className="btn" disabled={!consent} onClick={() => file.current?.click()}>Importer une photo</button>
-            </div>
-          </div>
+      <section ref={top} className="wrap grid items-center gap-10 pb-20 pt-6 lg:grid-cols-2 lg:gap-20 lg:py-14">
+        <div className="mx-auto w-full max-w-[27rem]">{aside}</div>
+        <div className="text-center">
+          <h1 className="t1">Skin Scanner</h1>
+          <button type="button" aria-label="Prendre une photo" disabled={!consent} onClick={() => setPhase("camera")} className="up mx-auto mt-8 grid size-28 place-items-center !rounded-full transition-opacity disabled:opacity-45"><span className="in grid size-20 place-items-center !rounded-full text-cocoa"><CameraIcon /></span></button>
+          <label className="mx-auto mt-7 flex w-fit items-center gap-2.5"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-[1.1rem] shrink-0 accent-[var(--cocoa)]" />J’accepte l’analyse de ma photo</label>
+          <p className="small mt-1.5">Jamais enregistrée. <Link href="/confidentialite" className="link">En savoir plus</Link></p>
+          <button type="button" className="link mt-6 text-[0.8125rem] disabled:opacity-45" disabled={!consent} onClick={() => file.current?.click()}>Importer une photo</button>
           {input}
         </div>
-        {aside}
       </section>
     );
 
@@ -122,7 +115,7 @@ export function SkinScanner({ visible, aside, children }: { visible: string[]; a
           <div className="py-16 text-center" role="status">
             <div className="up relative mx-auto grid size-48 place-items-center !rounded-full"><div className="in grid size-36 place-items-center !rounded-full">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.svg" alt="" width={353} height={119} className="h-auto w-[6.5rem]" /></div><span className="absolute inset-5 animate-spin rounded-full border-2 border-transparent border-t-cocoa" /></div>
             <h2 className="t2 mt-10">Lecture de votre peau</h2>
-            <p className="lead mx-auto mt-3">{["On repère votre visage.", "On vérifie la lumière et le cadrage.", "Treize points sont observés. Comptez une vingtaine de secondes."][step]}</p>
+            <p className="lead mx-auto mt-3">{["On repère votre visage.", "On vérifie la lumière et le cadrage.", "Comptez une vingtaine de secondes."][step]}</p>
           </div>
         )}
         {phase === "souci" && (
@@ -166,7 +159,7 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
         <div className="up p-3"><Face shot={shot} markers={markers} modules={a.modules.filter((x) => x.flagged)} className="aspect-square rounded-[1.15rem]" /></div>
         <div>
           <div className="flex items-center gap-6">
-            <h1 className="t1 !text-[clamp(2.3rem,8vw,3.75rem)]">Votre bilan peau</h1>
+            <h1 className="t1 ">Votre bilan peau</h1>
             <SkinScoreRing score={a.overallScore} size={92} />
           </div>
           <p className="lead mt-5 !max-w-xl">{a.summary || (a.overallScore >= 75 ? t.summaryGood : a.overallScore >= 50 ? t.summaryOk : t.summaryAttention)}</p>
@@ -181,14 +174,14 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
         <div className="grid auto-rows-fr grid-cols-2 gap-4 self-start sm:grid-cols-3 lg:grid-cols-2">
           {list.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === id} onClick={() => setId(x.id)} className="pick min-h-[4.75rem] !flex-col !items-start !justify-center px-4 py-3 !text-left">
-              <span className="text-[0.9875rem] font-medium">{t.modules[x.id].name}</span>
+              <span className=" font-medium">{t.modules[x.id].name}</span>
               <span className={`mt-1 text-sm ${x.flagged && x.severity === "attention" ? "text-cocoa" : "text-muted"}`}>{etat(x)}</span>
             </button>
           ))}
         </div>
         <div className="up self-start p-6 sm:p-8" aria-live="polite">
           {m.flagged && <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="mb-6 aspect-[4/3] rounded-[1.15rem]" />}
-          <h3 className="t3 !text-[1.75rem]">{copy.name}</h3>
+          <h3 className="t3 !text-[1.375rem]">{copy.name}</h3>
           <p className="mt-2 text-ink-soft">{!m.observable ? t.moduleNotAssessable : m.note || (m.flagged ? t.modulePriorityFallback : t.noConcern)}</p>
           {m.observable && <span className="in mt-5 block h-3.5 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>}
           <h4 className="mt-7 font-medium">Vos gestes au quotidien</h4>
@@ -205,12 +198,11 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
           const on = chosen.includes(soin.id);
           return (
             <li key={soin.id} className="up flex flex-col p-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={soin.image} alt="" className="aspect-[4/2.6] w-full rounded-[1.15rem] object-cover sm:aspect-auto sm:h-full" />
+              <Photo src={soin.image} pos={soin.pos} sizes="(min-width: 640px) 10rem, 90vw" className="aspect-[4/2.6] w-full rounded-[1.15rem] sm:aspect-auto sm:h-full" />
               <div className="flex flex-col p-3 sm:pl-0">
                 <h3 className="t3">{soin.nom}</h3>
-                <p className="mb-4 mt-2 text-[0.9875rem] text-ink-soft">{pour.length ? `Pour ${pour.slice(0, 3).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")}. ` : ""}{soin.court}</p>
-                <button type="button" aria-pressed={on} onClick={() => setChosen(on ? chosen.filter((x) => x !== soin.id) : [...chosen, soin.id])} className="pick mt-auto h-12 !rounded-full text-[0.9375rem]">{on ? "Ajouté à ma demande" : "Ajouter à ma demande"}</button>
+                <p className="mb-4 mt-2  text-ink-soft">{pour.length ? `Pour ${pour.slice(0, 3).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")}. ` : ""}{soin.court}</p>
+                <button type="button" aria-pressed={on} onClick={() => setChosen(on ? chosen.filter((x) => x !== soin.id) : [...chosen, soin.id])} className="pick mt-auto h-12 !rounded-full text-[0.8125rem]">{on ? "Ajouté à ma demande" : "Ajouter à ma demande"}</button>
               </div>
             </li>
           );

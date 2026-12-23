@@ -17,9 +17,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="no-print flex h-20 items-center justify-between gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <Link href="/admin"><img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="h-auto w-28" /></Link>
-        <div className="flex items-center gap-5 text-[0.9375rem]"><Link href="/" className="link">Voir le site</Link>{!DEMO && <form action={logout}><button className="link">Déconnexion</button></form>}</div>
+        <div className="flex items-center gap-5 text-[0.8125rem]"><Link href="/" className="link">Voir le site</Link>{!DEMO && <form action={logout}><button className="link">Déconnexion</button></form>}</div>
       </header>
-      {DEMO && <p className="no-print mb-6 rounded-[1rem] bg-sand px-5 py-3 text-[0.9375rem]"><strong className="font-medium">Démonstration.</strong> Les clientes et les chiffres sont fictifs, et rien n’est conservé. Le vrai suivi démarre dès que la base de données est branchée.</p>}
+      {DEMO && <p className="no-print mb-6 rounded-[1rem] bg-sand px-5 py-3 text-[0.8125rem]"><strong className="font-medium">Démonstration.</strong> Les clientes et les chiffres sont fictifs, et rien n’est conservé. Le vrai suivi démarre dès que la base de données est branchée.</p>}
       <Sync />
       <AdminNav waiting={waiting} />
       <main className="pt-10">{children}</main>

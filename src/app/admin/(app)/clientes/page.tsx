@@ -16,7 +16,7 @@ export default async function Clientes({ searchParams }: PageProps<"/admin/clien
       <ul className="up mt-7 px-6 py-2">
         {list.map((c) => {
           const seen = appts.filter((a) => a.client_id === c.id && a.status === "honore" && a.starts_at).map((a) => dayOf(a.starts_at!)).sort();
-          return <li key={c.id} className="border-b border-line last:border-0"><Link href={`/admin/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] gap-x-6 py-4 hover:text-cocoa sm:grid-cols-[1.2fr_1.4fr_auto]"><span className="font-medium">{c.first_name} {c.last_name}</span><span className="truncate text-muted max-sm:order-3 max-sm:col-span-full">{c.phone || c.email}</span><span className="text-right text-[0.9375rem] text-muted">{seen.length ? `${seen.length} visite${seen.length > 1 ? "s" : ""}, ${fullDay(seen.at(-1)!)}` : "Pas encore venue"}</span></Link></li>;
+          return <li key={c.id} className="border-b border-line last:border-0"><Link href={`/admin/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] gap-x-6 py-4 hover:text-cocoa sm:grid-cols-[1.2fr_1.4fr_auto]"><span className="font-medium">{c.first_name} {c.last_name}</span><span className="truncate text-muted max-sm:order-3 max-sm:col-span-full">{c.phone || c.email}</span><span className="text-right text-[0.8125rem] text-muted">{seen.length ? `${seen.length} visite${seen.length > 1 ? "s" : ""}, ${fullDay(seen.at(-1)!)}` : "Pas encore venue"}</span></Link></li>;
         })}
         {!list.length && <li className="py-6 text-muted">{q ? "Aucune cliente ne correspond." : "Vos clientes apparaîtront ici dès la première demande."}</li>}
       </ul>

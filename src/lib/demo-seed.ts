@@ -14,6 +14,12 @@ export async function seed(write: Write) {
   for (const [i, first_name] of people.entries())
     clients.push(((await write("insert", "clients", { first_name, last_name: "Démo", email: `${first_name.normalize("NFD").replace(/\W/g, "").toLowerCase()}@example.com`, phone: `+41 79 000 00 ${10 + i}` })) as { id: string }).id);
 
+  // L'exemple d'espace client ouvert aux visiteurs tant que la base n'est pas branchée.
+  const demo = (await write("insert", "accounts", { email: "alba@example.com", password_hash: "-", first_name: "Alba", last_name: "Démo", phone: "+41 79 000 00 10", wishlist: ["korean-glass-skin", "hydralips"], cart: ["hydraskin", "drainage-lymphatique"] })) as { id: string };
+  await write("update", "clients", { id: clients[0], account_id: demo.id });
+  for (const [d, h, s, status] of [[-38, "11:00", "hydraskin", "honore"], [-12, "14:30", "nanoneedling", "honore"], [5, "10:30", "korean-glass-skin", "confirme"], [26, "16:00", "hydraskin", "demande"]] as const)
+    await write("insert", "appointments", { client_id: clients[0], account_id: demo.id, soins: [s], starts_at: toInstant(addDays(t, d), h), status });
+
   const care = ["korean-glass-skin", "hydraskin", "biorepeel", "microneedling", "nanoneedling", "dermaplaning", "hydralips", "drainage-lymphatique"];
   const price = [150, 120, 130, 200, 110, 90, 80, 90];
   let k = 0;

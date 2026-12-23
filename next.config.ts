@@ -33,6 +33,7 @@ const security = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-*" }], minimumCacheTTL: 2678400, formats: ["image/avif", "image/webp"] },
   turbopack: { root: __dirname },
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*"] },

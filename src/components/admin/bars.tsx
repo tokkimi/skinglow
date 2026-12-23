@@ -17,7 +17,7 @@ export function Bars({ data, series, unit = "", title }: { data: Bar[]; series: 
     <figure>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <span className="font-medium">{title}</span>
-        <span className="min-h-6 text-[0.9375rem] tabular-nums text-ink-soft" aria-live="polite">{d ? `${d.full} : ${d.values.map((v, i) => `${f(v)}${unit}${series[i] ? ` ${series[i]}` : ""}`).join(", ")}` : ""}</span>
+        <span className="min-h-6 text-[0.8125rem] tabular-nums text-ink-soft" aria-live="polite">{d ? `${d.full} : ${d.values.map((v, i) => `${f(v)}${unit}${series[i] ? ` ${series[i]}` : ""}`).join(", ")}` : ""}</span>
       </figcaption>
       {series.length > 1 && <div className="mt-2 flex gap-5 text-sm text-ink-soft">{series.map((s, i) => <span key={s} className="flex items-center gap-2"><span className="size-2.5 rounded-[3px]" style={{ background: COLORS[i] }} />{s}</span>)}</div>}
       <div className="relative mt-4 h-52" onPointerLeave={() => setAt(null)}>

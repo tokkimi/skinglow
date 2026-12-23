@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Photo } from "@/components/site/photo";
 import { Price } from "@/components/site/price";
+import { Steps } from "@/components/site/steps";
+import { WishButton } from "@/components/site/soins-provider";
 import { SOINS, soin } from "@/content/soins";
 import { publicData } from "@/lib/settings";
 
@@ -21,16 +24,15 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
   return (
     <>
       <section className="wrap grid items-center gap-9 pb-14 pt-6 lg:grid-cols-2 lg:gap-20 lg:py-16">
-        <div className="up p-3 lg:order-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.image} alt="" className="aspect-[4/3.3] w-full rounded-[1.15rem] object-cover" />
+        <div className="up mx-auto w-full max-w-[27rem] p-3 lg:order-2">
+          <Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 26rem, 92vw" eager className="aspect-[4/5] w-full rounded-[1.15rem]" />
         </div>
         <div>
           <Link href="/soins" className="link small">Tous les soins</Link>
           <h1 className="t1 mt-4">{s.nom}</h1>
           <p className="lead mt-5">{s.texte}</p>
-          <Price s={s} className="mt-6 text-xl" />
-          <Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary mt-8 max-sm:w-full">Réserver ce soin</Link>
+          <Price s={s} className="mt-4" />
+          <div className="mt-7 flex items-center gap-4"><Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary max-sm:grow">Prendre rendez-vous</Link><WishButton id={s.id} className="!size-[2.875rem] shadow-[var(--up-sm)]" /></div>
         </div>
       </section>
       <section className="section border-t border-line bg-white">
@@ -42,10 +44,6 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
             <p className="mt-3 max-w-xl text-ink-soft">{s.pour}</p>
           </div>
           <div>
-            {s.detail && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.detail} alt="" loading="lazy" className="mb-9 aspect-[4/3] w-full rounded-[1.75rem] object-cover" />
-            )}
             <h2 className="t3">Ce que l’on recherche</h2>
             <ul className="mt-3 border-t border-line text-ink-soft">{s.resultats.map((r) => <li key={r} className="border-b border-line py-3">{r}</li>)}</ul>
             <p className="small mt-4">Les résultats varient d’une peau à l’autre.</p>
@@ -53,10 +51,8 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
         </div>
       </section>
       <section className="section wrap">
-        <h2 className="t2">Pendant la séance</h2>
-        <ol className="mt-9 grid gap-6 md:auto-cols-fr md:grid-flow-col">
-          {s.etapes.map((e) => <li key={e.titre} className="up p-7"><h3 className="t3">{e.titre}</h3><p className="mt-2.5 text-ink-soft">{e.texte}</p></li>)}
-        </ol>
+        <h2 className="t2 text-center">Le soin en {s.etapes.length} étapes</h2>
+        <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} /></div>
         <dl className="mt-14 grid gap-x-14 border-t border-line md:grid-cols-3">
           {[["Rythme conseillé", s.rythme], ["Après le soin", s.apres], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-line pt-6 max-md:border-b max-md:pb-6"><dt className="font-medium">{t}</dt><dd className="mt-1.5 text-ink-soft">{d}</dd></div>)}
         </dl>
@@ -69,9 +65,8 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
             {next.map((n) => (
               <li key={n.id}>
                 <Link href={`/soins/${n.id}`} className="up grid grid-cols-[6.5rem_1fr] items-center gap-5 p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={n.image} alt="" loading="lazy" className="aspect-square w-full rounded-[1.15rem] object-cover" />
-                  <span className="t3 pr-3 !text-[1.3rem]">{n.nom}</span>
+                  <Photo src={n.image} pos={n.pos} sizes="6rem" className="aspect-square w-full rounded-[1.15rem]" />
+                  <span className="t3 pr-3 ">{n.nom}</span>
                 </Link>
               </li>
             ))}

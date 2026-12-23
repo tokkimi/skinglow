@@ -27,12 +27,12 @@ export function AppointmentRow({ a, client: c, clients, soins, settings, canMail
         <div className="min-w-0">
           <p className="font-medium first-letter:uppercase">{when(a)}</p>
           {!hideName && (c ? <Link href={`/admin/clientes/${c.id}`} className="link">{name}</Link> : name)}
-          <p className="text-[0.9375rem] text-ink-soft">{noms(a.soins)}</p>
+          <p className="text-[0.8125rem] text-ink-soft">{noms(a.soins)}</p>
           {c && !hideName && <p className="small break-words"><a href={`tel:${c.phone.replace(/\s/g, "")}`} className="hover:text-ink">{c.phone}</a>{c.phone && c.email && ", "}<a href={`mailto:${c.email}`} className="hover:text-ink">{c.email}</a></p>}
         </div>
         <span className={`shrink-0 text-[0.875rem] ${a.status === "demande" ? "font-medium text-cocoa" : "text-muted"}`}>{STATUS[a.status]}</span>
       </div>
-      {(a.message || a.note) && <p className="mt-2 whitespace-pre-line rounded-[0.8rem] bg-bg-soft px-4 py-2.5 text-[0.9375rem] text-ink-soft">{[a.message, a.note].filter(Boolean).join("\n")}</p>}
+      {(a.message || a.note) && <p className="mt-2 whitespace-pre-line rounded-[0.8rem] bg-bg-soft px-4 py-2.5 text-[0.8125rem] text-ink-soft">{[a.message, a.note].filter(Boolean).join("\n")}</p>}
       {(a.confirmed_at || a.reminded_at) && <p className="small mt-2">{[a.confirmed_at && `Confirmation envoyée le ${shortDay(dayOf(a.confirmed_at))}`, a.reminded_at && `Rappel fait le ${shortDay(dayOf(a.reminded_at))}`].filter(Boolean).join(", ")}</p>}
       <div className="mt-3.5 flex flex-wrap gap-3">
         {a.status === "demande" && <Modal label="Fixer l’horaire" title="Confirmer le rendez-vous" className="btn btn-primary btn-xs">{(close) => <AppointmentForm a={{ ...a, status: "confirme" }} clients={clients} soins={soins} onDone={close} submit="Confirmer" />}</Modal>}

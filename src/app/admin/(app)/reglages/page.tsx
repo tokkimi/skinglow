@@ -22,7 +22,7 @@ export default async function Reglages({ searchParams }: PageProps<"/admin/regla
           {linked ? <form action={disconnectGoogle} className="flex flex-wrap items-center gap-4"><span className="text-success">Agenda connecté</span><button className="btn btn-xs">Déconnecter</button></form>
             : canGoogle() ? <a href="/api/google/connecter" className="btn btn-primary btn-sm">Connecter mon Google Agenda</a>
             : <p className="text-muted">Le bouton de connexion apparaîtra ici une fois l’accès Google activé.</p>}
-          <dl className="mt-7 border-t border-line text-[0.9375rem]">
+          <dl className="mt-7 border-t border-line text-[0.8125rem]">
             <div className="flex justify-between border-b border-line py-3"><dt>Rappels automatiques par e-mail</dt><dd>{etat(canMail())}</dd></div>
             <div className="flex justify-between py-3"><dt>Rappels automatiques sur WhatsApp</dt><dd>{etat(canWhatsapp())}</dd></div>
           </dl>

@@ -1,11 +1,12 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { soin } from "@/content/soins";
 import { adminRow, checkPassword, closeSession, hashPassword, openSession, requireAdmin, sha } from "@/lib/auth";
 import { toInstant, today } from "@/lib/dates";
-import { db, DEMO, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
+import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
 import { disconnect, drop, push } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -74,6 +75,28 @@ export async function deleteClient(_: State, f: FormData): Promise<State> {
   redirect("/admin/clientes");
 }
 
+/** Rattache la fiche et ses rendez-vous au compte créé avec le même e-mail. */
+export async function linkAccount(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const c = await db.one<Client>("clients", { id: str(f, "id") });
+  const acc = c?.email ? await db.one<Account>("accounts", { email: c.email }) : null;
+  if (!c || !acc) return { error: "Aucun compte n’existe avec cet e-mail." };
+  await db.update<Client>("clients", { id: c.id, account_id: acc.id });
+  for (const a of await db.list<Appointment>("appointments", { client_id: c.id })) await db.update<Appointment>("appointments", { id: a.id, account_id: acc.id });
+  done();
+  return { ok: "Ses rendez-vous apparaissent maintenant dans son espace." };
+}
+/** Mot de passe oublié : un nouveau est créé et affiché une seule fois. */
+export async function resetAccount(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  if (DEMO) return { error: "Indisponible en démonstration." };
+  const c = await db.one<Client>("clients", { id: str(f, "id") });
+  if (!c?.account_id) return { error: "Cette cliente n’a pas de compte relié." };
+  const p = randomBytes(8).toString("base64url");
+  await db.update<Account>("accounts", { id: c.account_id, password_hash: hashPassword(p) });
+  return { ok: `Nouveau mot de passe à lui transmettre : ${p}` };
+}
+
 /* Rendez-vous */
 export async function saveAppointment(_: State, f: FormData): Promise<State> {
   await requireAdmin();
@@ -87,12 +110,13 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
     client_id = (await db.insert<Client>("clients", { first_name, last_name, email: str(f, "email", 120).toLowerCase(), phone: str(f, "phone", 30) })).id;
   }
   const status = (["demande", "confirme", "honore", "annule", "absent"].find((s) => s === f.get("status")) ?? "confirme") as ApptStatus;
+  const account_id = (await db.one<Client>("clients", { id: client_id }))?.account_id ?? null;
   const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", remind_by: (f.get("remind_by") === "email" ? "email" : "whatsapp") as Appointment["remind_by"] };
   let saved = id;
   if (id) {
     const before = await db.one<Appointment>("appointments", { id });
     await db.update<Appointment>("appointments", { id, ...row, ...(before && before.starts_at && Date.parse(before.starts_at) !== Date.parse(row.starts_at) ? { reminded_at: null } : {}) });
-  } else saved = (await db.insert<Appointment>("appointments", { ...row, source: "admin" })).id;
+  } else saved = (await db.insert<Appointment>("appointments", { ...row, account_id, source: "admin" })).id;
   await push(saved);
   done();
   return { ok: "Rendez-vous enregistré." };

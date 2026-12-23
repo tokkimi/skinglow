@@ -32,7 +32,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     return (
       <section className="up p-6">
         <h2 className="font-medium">{title}</h2>
-        {top.length ? <ul className="mt-4 grid gap-3.5 text-[0.9375rem]">{top.map((x) => <li key={x.label}><div className="flex justify-between gap-4"><span className="truncate">{name(x.label)}</span><span className="tabular-nums">{x.n}</span></div><div className="mt-1.5 h-1.5 rounded-full bg-sand"><div className="h-full rounded-full" style={{ width: `${(x.n / max) * 100}%`, background: "#9c4f22" }} /></div></li>)}</ul> : <p className="small mt-3">Rien sur cette période.</p>}
+        {top.length ? <ul className="mt-4 grid gap-3.5 text-[0.8125rem]">{top.map((x) => <li key={x.label}><div className="flex justify-between gap-4"><span className="truncate">{name(x.label)}</span><span className="tabular-nums">{x.n}</span></div><div className="mt-1.5 h-1.5 rounded-full bg-sand"><div className="h-full rounded-full" style={{ width: `${(x.n / max) * 100}%`, background: "#9c4f22" }} /></div></li>)}</ul> : <p className="small mt-3">Rien sur cette période.</p>}
       </section>
     );
   };
@@ -41,10 +41,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-5">
         <h1 className="t2">Tableau de bord</h1>
-        <div className="grid grid-cols-3 gap-3">{[7, 30, 90].map((n) => <Link key={n} href={`/admin?jours=${n}`} aria-current={n === days ? "page" : undefined} className="pick h-11 w-[5.5rem] text-[0.9375rem]">{n} jours</Link>)}</div>
+        <div className="grid grid-cols-3 gap-3">{[7, 30, 90].map((n) => <Link key={n} href={`/admin?jours=${n}`} aria-current={n === days ? "page" : undefined} className="pick h-11 w-[5.5rem] text-[0.8125rem]">{n} jours</Link>)}</div>
       </div>
       <dl className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-        {tiles.map(([l, v, d]) => <div key={l} className="up flex flex-col p-5 sm:p-6"><dt className="text-[0.9375rem] text-ink-soft">{l}</dt><dd className="t2 mt-2">{amount(v)}</dd><dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{d}</dd></div>)}
+        {tiles.map(([l, v, d]) => <div key={l} className="up flex flex-col p-5 sm:p-6"><dt className="text-[0.8125rem] text-ink-soft">{l}</dt><dd className="t2 mt-2">{amount(v)}</dd><dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{d}</dd></div>)}
       </dl>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section className="up min-w-0 p-6"><Bars title="Visiteurs par jour" series={["visiteurs"]} data={st.days.map((d) => ({ label: shortDay(d.day), full: fullDay(d.day), values: [d.visitors] }))} /></section>
@@ -62,8 +62,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         </section>
       </div>
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Link href="/admin/comptabilite" className="up p-6"><p className="text-[0.9375rem] text-ink-soft">Encaissé en {longDay(t).split(" ").pop()}</p><p className="t2 mt-2">{chf(income)}</p></Link>
-        <Link href="/admin/comptabilite" className="up p-6"><p className="text-[0.9375rem] text-ink-soft">En attente de paiement</p><p className="t2 mt-2">{chf(due)}</p></Link>
+        <Link href="/admin/comptabilite" className="up p-6"><p className="text-[0.8125rem] text-ink-soft">Encaissé en {longDay(t).split(" ").pop()}</p><p className="t2 mt-2">{chf(income)}</p></Link>
+        <Link href="/admin/comptabilite" className="up p-6"><p className="text-[0.8125rem] text-ink-soft">En attente de paiement</p><p className="t2 mt-2">{chf(due)}</p></Link>
       </div>
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {list("Pages les plus vues", st.top.pages, (l) => PAGES[l] ?? soins.find((s) => l === `/soins/${s.id}`)?.nom ?? l)}

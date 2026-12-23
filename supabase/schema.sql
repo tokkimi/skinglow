@@ -15,8 +15,19 @@ create table if not exists sg.soins (
   duration int, visible boolean not null default true, updated_at timestamptz not null default now()
 );
 
+-- Espace client : la cliente ne voit que les rendez-vous rattachés à son compte.
+create table if not exists sg.accounts (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique, password_hash text not null,
+  first_name text not null default '', last_name text not null default '', phone text not null default '',
+  remind_by text not null default 'whatsapp' check (remind_by in ('whatsapp','email')),
+  wishlist text[] not null default '{}', cart text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
 create table if not exists sg.clients (
   id uuid primary key default gen_random_uuid(),
+  account_id uuid references sg.accounts(id) on delete set null,
   first_name text not null default '', last_name text not null default '',
   email text not null default '', phone text not null default '', notes text not null default '',
   created_at timestamptz not null default now()
@@ -25,6 +36,7 @@ create table if not exists sg.clients (
 create table if not exists sg.appointments (
   id uuid primary key default gen_random_uuid(),
   client_id uuid references sg.clients(id) on delete cascade,
+  account_id uuid references sg.accounts(id) on delete set null,
   soins text[] not null default '{}',
   starts_at timestamptz, duration int not null default 60, preference text not null default '',
   status text not null default 'demande' check (status in ('demande','confirme','honore','annule','absent')),
@@ -36,6 +48,8 @@ create table if not exists sg.appointments (
 );
 create index if not exists appointments_starts on sg.appointments (starts_at);
 create index if not exists appointments_client on sg.appointments (client_id);
+create index if not exists appointments_account on sg.appointments (account_id);
+create index if not exists clients_account on sg.clients (account_id);
 
 create table if not exists sg.invoices (
   id uuid primary key default gen_random_uuid(),
@@ -71,6 +85,7 @@ alter table sg.secret enable row level security;
 alter table sg.settings enable row level security;
 alter table sg.admin enable row level security;
 alter table sg.soins enable row level security;
+alter table sg.accounts enable row level security;
 alter table sg.clients enable row level security;
 alter table sg.appointments enable row level security;
 alter table sg.invoices enable row level security;
@@ -134,7 +149,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_op = 'stats' then return sg.stats(least(greatest((p_data ->> 'days')::int, 1), 366)); end if;
-  if p_table not in ('settings','admin','soins','clients','appointments','invoices','expenses','events') then
+  if p_table not in ('settings','admin','soins','accounts','clients','appointments','invoices','expenses','events') then
     raise exception 'unknown table';
   end if;
 

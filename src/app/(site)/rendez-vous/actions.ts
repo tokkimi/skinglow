@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { noms, SOINS } from "@/content/soins";
 import { longDay, toInstant } from "@/lib/dates";
-import { db, DEMO, type Appointment, type Client } from "@/lib/db";
+import { db, DEMO, type Account, type Appointment, type Client } from "@/lib/db";
+import { currentAccount } from "@/lib/account";
 import { pull } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -37,7 +38,7 @@ export const visitLength = async (ids: string[]) => {
   return Math.max(30, ids.reduce((n, id) => n + (soins.find((s) => s.id === id)?.duration ?? 60), 0));
 };
 
-export async function book(input: BookingInput): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function book(input: BookingInput): Promise<{ ok: true; ref?: string } | { ok: false; error: string }> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Vérifiez votre nom, votre e-mail et votre numéro de téléphone." };
   if (DEMO) return { ok: false, error: "La réservation en ligne ouvre bientôt. Écrivez-nous sur WhatsApp." };
@@ -54,16 +55,19 @@ export async function book(input: BookingInput): Promise<{ ok: true } | { ok: fa
     }
     const email = d.email.toLowerCase();
     // On retrouve la cliente par son e-mail, sans jamais écraser sa fiche depuis le site.
-    const client = (await db.one<Client>("clients", { email })) ?? (await db.insert<Client>("clients", { first_name: d.first_name, last_name: d.last_name, email, phone: d.phone }));
-    await db.insert<Appointment>("appointments", {
-      client_id: client.id, soins: d.soins, remind_by: d.remind_by, duration, status: "demande", source: d.scan ? "scan" : "site",
+    const me = await currentAccount();
+    // Une fiche déjà connue n'est jamais reliée d'office : seul le cabinet peut le faire.
+    const client = (await db.one<Client>("clients", { email })) ?? (await db.insert<Client>("clients", { account_id: me?.id ?? null, first_name: d.first_name, last_name: d.last_name, email, phone: d.phone }));
+    const saved = await db.insert<Appointment>("appointments", {
+      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: "demande", source: d.scan ? "scan" : "site",
       starts_at: exact ? toInstant(d.day, d.time) : null, preference: exact ? "" : `${d.day}|${d.time}`,
       message: [d.message, d.scan && `Observations du scan : ${d.scan}`, client.phone && client.phone !== d.phone && `Téléphone indiqué : ${d.phone}`].filter(Boolean).join("\n"),
     });
     await record(h, "booking");
     if (canMail() && s.email)
       await sendMail(s.email, `Demande de rendez-vous : ${d.first_name} ${d.last_name}`, `${noms(d.soins)}\n${longDay(d.day)}, ${d.time}\n${d.phone}\n${d.email}\nRappels : ${d.remind_by === "email" ? "e-mail" : "WhatsApp"}\n\n${d.message}`, d.email).catch((e) => console.error(e));
-    return { ok: true };
+    if (me) await db.update<Account>("accounts", { id: me.id, cart: me.cart.filter((x) => !d.soins.includes(x)) });
+    return me ? { ok: true } : { ok: true, ref: saved.id };
   } catch (e) {
     console.error("booking", e);
     return { ok: false, error: "La demande n’est pas partie. Réessayez, ou écrivez-nous sur WhatsApp." };

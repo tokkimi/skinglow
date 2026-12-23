@@ -34,6 +34,13 @@ await call("upsert", "soins", { id: "hydraskin", price: 120, promo: null });
 await call("upsert", "soins", { id: "hydraskin", price: 130 });
 const [s]: { price: number }[] = await call("list", "soins", { id: "hydraskin" }); assert.equal(s.price, 130);
 await call("upsert", "settings", { id: 1, data: { city: "X" } });
+const acc: { id: string } = await call("insert", "accounts", { email: "x@y.ch", password_hash: "h" });
+await assert.rejects(call("insert", "accounts", { email: "x@y.ch", password_hash: "h" }), /unique/);
+await call("update", "appointments", { id: a.id, account_id: acc.id });
+assert.equal(((await call("list", "appointments", { account_id: acc.id })) as unknown[]).length, 1);
+await call("update", "accounts", { id: acc.id, wishlist: ["hydraskin"] });
+await call("delete", "accounts", { id: acc.id });
+const [kept]: { account_id: null }[] = await call("list", "appointments", { id: a.id }); assert.equal(kept.account_id, null);
 const st: { visitors: number; days: unknown[] } = await call("stats", "", { days: 7 }); assert.equal(st.visitors, 0); assert.equal(st.days.length, 7);
 
 for (const d of ["2026-01-15", "2026-07-15", "2027-03-28"]) { const t = toInstant(d, "09:30"); assert.equal(dayOf(t), d); assert.equal(timeOf(t), "09:30"); }
