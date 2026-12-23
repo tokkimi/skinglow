@@ -10,12 +10,13 @@ const px = (id: number, ...f: string[]) => f.map((x) => `https://videos.pexels.c
 type Clip = { de: number; a: number; src: { ordi: string[]; mobile: string[] }; ext?: "geneve" | "doux" };
 const NOUS = { ordi: ["/video/hero-ordi.mp4"], mobile: ["/video/hero-mobile.mp4"] };
 const G = ["hd_2048_1080_30fps", "hd_2732_1440_30fps"], B = ["hd_1920_1080_25fps"];
+// Nos coupes tombent entre deux fondus du montage, pour ne jamais superposer trois images.
 const CLIPS: Clip[] = [
-  { de: 0, a: 5.6, src: NOUS },
+  { de: 0, a: 4.5, src: NOUS },
   { de: 1, a: 6.5, src: { ordi: px(10890148, ...G), mobile: px(10890148, "hd_1366_720_30fps", ...G) }, ext: "geneve" },
-  { de: 5, a: 10.4, src: NOUS },
+  { de: 5.2, a: 9.5, src: NOUS },
   { de: 1, a: 6, src: { ordi: px(7020171, ...B), mobile: px(7020171, "hd_1280_720_25fps", ...B) }, ext: "doux" },
-  { de: 9.8, a: 15.1, src: NOUS },
+  { de: 10.3, a: 14.5, src: NOUS },
 ];
 const FONDU = 0.9;
 
