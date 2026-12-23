@@ -33,6 +33,8 @@ export type Soin = {
   cible: Partial<Record<ModuleId, 1 | 2 | 3>>;
   /** Reporté si la peau est très enflammée ou réactive. */
   intensif?: boolean;
+  /** Soin du cuir chevelu, et non de la peau du visage. */
+  cheveux?: boolean;
 };
 
 const LISTE: Omit<Soin, "image" | "pos">[] = [
@@ -71,16 +73,16 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     cible: { blackheads: 3, pores: 3, oiliness: 3, dryness: 2, radiance: 2, texture: 1 },
   },
   {
-    id: "hydraneedling", nom: "Hydraneedling", groupe: "complets",
-    court: "Hydraskin et nanoneedling réunis, pour purifier et repulper.",
-    texte: "Un soin qui stimule le renouvellement de la peau tout en lui apportant une hydratation intense.",
-    principe: "Une peau propre absorbe mieux. L’Hydraskin retire d’abord ce qui fait barrière, puis le nanoneedling ouvre de minuscules passages en surface. Les actifs hydratants travaillent là où la peau en a besoin.",
-    pour: "Les peaux déshydratées, les grains de peau irréguliers et les pores visibles, quand un nettoyage seul ne suffit plus.",
+    id: "skin-glow-signature", nom: "Skin Glow Signature", groupe: "complets",
+    court: "Nettoyage en profondeur et nanoneedling, pour une hydratation intense et de l’éclat.",
+    texte: "Le soin signature du cabinet : un nettoyage en profondeur suivi d’un nanoneedling, pour hydrater intensément la peau et réveiller l’éclat du visage.",
+    principe: "Une peau propre absorbe mieux. Le nettoyage en profondeur retire d’abord ce qui fait barrière, puis le nanoneedling ouvre de minuscules passages en surface. Les actifs hydratants travaillent là où la peau en a besoin.",
+    pour: "Les peaux déshydratées, les teints ternes, les grains de peau irréguliers et les pores visibles, quand un nettoyage seul ne suffit plus.",
     etapes: [
-      { titre: "Purifier", texte: "L’Hydraskin nettoie la peau en profondeur et en extrait les impuretés." },
-      { titre: "Stimuler", texte: "Le nanoneedling prend le relais et aide les actifs à mieux pénétrer." },
+      { titre: "Purifier", texte: "La peau est nettoyée en profondeur et débarrassée de ses impuretés." },
+      { titre: "Stimuler", texte: "Le nanoneedling prend le relais et aide les actifs hydratants à mieux pénétrer." },
     ],
-    resultats: ["Une peau nette", "Une hydratation intense", "Un grain de peau plus lisse", "Une peau régénérée"],
+    resultats: ["Une hydratation intense", "Un visage plus éclatant", "Une peau nette", "Un grain de peau plus lisse"],
     deconseille: "Déconseillé en cas d’acné active ouverte, de plaie ou d’infection.",
     rythme: "Le rythme se décide ensemble, selon votre peau et ce que vous recherchez.",
     apres: "Les gestes à adopter chez vous sont expliqués en cabine. La protection solaire reste votre meilleure alliée.",
@@ -176,7 +178,7 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     pour: "Les visages gonflés au réveil, les traits tirés, les cernes, et toutes celles qui ont besoin d’un vrai moment de détente.",
     etapes: [
       { titre: "Relancer", texte: "Le massage aide à évacuer l’excès de liquide et à décongestionner les tissus." },
-      { titre: "Associer", texte: "Il se combine à l’Hydraskin, au nanoneedling ou à l’Hydraneedling." },
+      { titre: "Associer", texte: "Il se combine à l’Hydraskin, au nanoneedling ou au soin Skin Glow Signature." },
     ],
     resultats: ["Un visage plus frais", "Des traits reposés", "Un teint lumineux", "Une sensation de légèreté"],
     rythme: "Le rythme se décide ensemble, selon votre peau et ce que vous recherchez.",
@@ -216,6 +218,23 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     apres: "Une rougeur passagère est possible. Évitez l’épilation, le déodorant parfumé et le soleil sur la zone, selon les consignes données en cabine.",
     deconseille: "Déconseillé en cas de grossesse, d’allaitement, d’infection, de peau lésée ou de traitement à l’isotrétinoïne.",
     cible: {},
+  },
+  {
+    id: "skin-glow-hair-restore", nom: "Skin Glow Hair Restore", groupe: "cibles", cheveux: true,
+    court: "Le soin du cuir chevelu, pour la chute et la perte de densité.",
+    texte: "Un soin capillaire avancé, aussi appelé hair needling, qui cible l’alopécie, la chute de cheveux et la perte de densité. Il stimule le cuir chevelu pour favoriser la repousse et améliorer la densité des cheveux.",
+    principe: "Le cheveu naît dans un follicule, sous la surface du cuir chevelu. De très fines aiguilles stimulent cette zone de façon contrôlée, pour réveiller les follicules et créer un terrain plus favorable à la repousse. Le changement est progressif et se construit au fil des séances.",
+    pour: "Les cheveux qui s’affinent ou tombent, les zones clairsemées et l’alopécie.",
+    etapes: [
+      { titre: "Observer", texte: "On regarde ensemble votre cuir chevelu, les zones à travailler et l’histoire de votre chute de cheveux." },
+      { titre: "Stimuler", texte: "Les micro-aiguilles sont passées sur les zones choisies pour stimuler le cuir chevelu." },
+      { titre: "Suivre", texte: "L’évolution est observée d’une séance à l’autre, et la cure s’adapte." },
+    ],
+    resultats: ["Un cuir chevelu stimulé", "Une repousse favorisée", "Une meilleure densité capillaire"],
+    rythme: "En cure de plusieurs séances. Leur nombre et leur intervalle sont fixés ensemble, selon votre cuir chevelu.",
+    apres: "Une rougeur et une sensibilité passagères sont possibles. Les gestes à suivre pour le lavage, le soleil et le sport vous sont expliqués en cabine.",
+    deconseille: "Déconseillé en cas de plaie, d’infection ou d’inflammation du cuir chevelu. Signalez une grossesse ou un traitement en cours. Une chute soudaine ou par plaques mérite d’abord l’avis d’un médecin.",
+    cible: {}, intensif: true,
   },
 ];
 

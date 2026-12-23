@@ -104,7 +104,7 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
           <Price s={s} className="mt-3" />
           <div className="mt-5"><Steps etapes={s.etapes} soin={s.id} /></div>
           <dl className="mt-6 border-t border-line ">
-            {[["Pour quelles peaux", s.pour], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}
+            {[[s.cheveux ? "Pour qui" : "Pour quelles peaux", s.pour], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}
           </dl>
           <Link href={`/soins/${s.id}`} className="link mt-5 block w-fit text-[0.8125rem] text-muted">Tout savoir sur ce soin</Link>
           <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 grid grid-cols-2 gap-3 bg-bg/95 px-6 pb-6 pt-4 backdrop-blur-sm sm:-mx-9 sm:-mb-9 sm:px-9 sm:pb-8">

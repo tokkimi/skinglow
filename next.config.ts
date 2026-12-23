@@ -41,9 +41,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*", "./assets/pdf/*"] },
   // Une seule adresse officielle. Les anciennes y mènent, liens de rendez-vous compris. /api reste joignable : les tâches planifiées ne suivent pas les redirections.
   async redirects() {
+    const soins = [{ source: "/soins/hydraneedling", destination: "/soins/skin-glow-signature", permanent: true }];
     const site = process.env.SITE_URL;
-    if (!site || process.env.VERCEL_ENV !== "production") return [];
-    return ["skinglow-tau.vercel.app", "skinglow-tokkimis-projects.vercel.app"].map((value) => ({ source: "/:path((?!api/).*)", has: [{ type: "host" as const, value }], destination: `${site}/:path`, permanent: true }));
+    if (!site || process.env.VERCEL_ENV !== "production") return soins;
+    return [...soins, ...["skinglow-tau.vercel.app", "skinglow-tokkimis-projects.vercel.app"].map((value) => ({ source: "/:path((?!api/).*)", has: [{ type: "host" as const, value }], destination: `${site}/:path`, permanent: true }))];
   },
   async headers() {
     return [

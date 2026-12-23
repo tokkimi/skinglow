@@ -48,13 +48,13 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
             {seance && <Photo src={seance} pos="50% 35%" alt={`${s.nom} en séance`} sizes="(min-width: 1024px) 26rem, 92vw" className="mb-10 aspect-[5/4] w-full max-w-[27rem] rounded-[1.35rem]" />}
             <h2 className="t2">Comment ça agit</h2>
             <p className="lead mt-5">{s.principe}</p>
-            <h2 className="t3 mt-10">Pour quelles peaux</h2>
+            <h2 className="t3 mt-10">{s.cheveux ? "Pour qui" : "Pour quelles peaux"}</h2>
             <p className="mt-3 max-w-xl text-ink-soft">{s.pour}</p>
           </div>
           <div>
             <h2 className="t3">Ce que l’on recherche</h2>
             <ul className="mt-3 border-t border-line text-ink-soft">{s.resultats.map((r) => <li key={r} className="border-b border-line py-3">{r}</li>)}</ul>
-            <p className="small mt-4">Les résultats varient d’une peau à l’autre.</p>
+            <p className="small mt-4">Les résultats varient d’une personne à l’autre.</p>
           </div>
         </div>
       </section>

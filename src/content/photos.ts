@@ -16,7 +16,7 @@ export const AMBIANCE = {
 export const PHOTOS = {
   "korean-glass-skin": { src: "/photos/korean-glass-skin.jpg", pos: "50% 42%" },
   "hydraskin": { src: "/photos/hydraskin.jpg", pos: "50% 58%" },
-  "hydraneedling": { src: "/photos/hydraneedling.jpg", pos: "50% 38%" },
+  "skin-glow-signature": { src: "/photos/hydraneedling.jpg", pos: "50% 38%" },
   "microneedling": { src: "/photos/microneedling.jpg", pos: "50% 46%" },
   "nanoneedling": { src: "/photos/nanoneedling.jpg", pos: "50% 45%" },
   // Le produit lui-même, détouré sur fond blanc. La photo du soin est sur sa page.
@@ -26,4 +26,6 @@ export const PHOTOS = {
   "drainage-lymphatique": { src: "/photos/drainage-lymphatique.jpg", pos: "50% 42%" },
   "hydralips": { src: "/photos/hydralips.jpg", pos: "50% 30%" },
   "peeling-corps": { src: "/photos/peeling-corps.jpg", pos: "50% 48%" },
+  // Photo d'ambiance, en attendant celle du cabinet.
+  "skin-glow-hair-restore": { src: p(40594081), pos: "40% 45%" },
 } as const;
