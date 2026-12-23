@@ -6,6 +6,7 @@ import { Photo } from "@/components/site/photo";
 import { Price } from "@/components/site/price";
 import { Steps } from "@/components/site/steps";
 import { WishButton } from "@/components/site/soins-provider";
+import { PHOTOS } from "@/content/photos";
 import { SOINS, soin } from "@/content/soins";
 import { publicData } from "@/lib/settings";
 
@@ -21,6 +22,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
   const { soins } = await publicData();
   const s = soins.find((x) => x.id === slug);
   if (!s) notFound();
+  const photo = PHOTOS[s.id as keyof typeof PHOTOS], seance = "soin" in photo ? photo.soin : null;
   const next = soins.filter((x) => x.id !== s.id && x.groupe === s.groupe).slice(0, 3);
   return (
     <>
@@ -39,6 +41,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
       <section className="section border-t border-line bg-white">
         <div className="wrap grid gap-12 lg:grid-cols-2 lg:gap-20">
           <div>
+            {seance && <Photo src={seance} pos="50% 35%" alt={`${s.nom} en séance`} sizes="(min-width: 1024px) 26rem, 92vw" className="mb-10 aspect-[5/4] w-full max-w-[27rem] rounded-[1.35rem]" />}
             <h2 className="t2">Comment ça agit</h2>
             <p className="lead mt-5">{s.principe}</p>
             <h2 className="t3 mt-10">Pour quelles peaux</h2>
