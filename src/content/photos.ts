@@ -5,7 +5,7 @@ const p = (id: number) => `https://images.pexels.com/photos/${id}/pexels-photo-$
 export const CABINET = u("1659417281281-41b32f7bb7c9");
 /** Cliente de Skin Glow, photo du compte Instagram du cabinet. */
 export const GLASS = "/photos/glass-skin-cliente.jpg";
-export const SCANNER = p(3762763);
+export const SCANNER = "/photos/skin-scanner.jpg";
 export const AMBIANCE = {
   lumiere: "/photos/luminotherapie.jpg",
   produits: u("1793539267093-8f8e0df6ee11"),

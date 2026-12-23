@@ -46,7 +46,7 @@ export default async function Home() {
 
       <section className="wrap py-14 lg:py-20">
         <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:p-4">
-          <Photo src={SCANNER} pos="50% 42%" alt="Visage de face, prêt pour l’analyse" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:order-2 lg:aspect-[5/4.6]" />
+          <Photo src={SCANNER} pos="50% 50%" alt="Visage de face pendant l’analyse du Skin Scanner" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:order-2 lg:aspect-[5/4.6]" />
           <div className="px-4 pb-8 text-center lg:pb-0 lg:pl-12">
             <h2 className="t1">Skin Scanner</h2>
             <p className="lead mx-auto mt-4">Une photo, treize points observés : pores, éclat, taches, hydratation, ridules. Vous voyez où en est votre peau et quels soins lui répondent.</p>
