@@ -17,9 +17,6 @@ export const viewport: Viewport = { themeColor: "#f7f6f4", viewportFit: "cover" 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.sg)document.documentElement.classList.add('seen');sessionStorage.sg=1}catch(e){}" }} />
-      </head>
       <body>{children}</body>
     </html>
   );

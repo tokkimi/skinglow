@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Heart, Instagram, Person, Phone, Whatsapp } from "./icons";
 import { useSoins } from "./soins-provider";
 
@@ -17,6 +17,17 @@ export function Header({ phone, tel, whatsapp, instagram }: { phone: string; tel
   const { wishlist, ready } = useSoins();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // Le logo et « Accueil » mènent toujours tout en haut de l'accueil, d'où que l'on vienne.
+  const haut = useRef(false);
+  const accueil = () => { setOpen(false); if (path === "/") scrollTo({ top: 0, behavior: "smooth" }); else haut.current = true; };
+  useEffect(() => {
+    if (path !== "/" || !haut.current) return;
+    haut.current = false;
+    const top = () => scrollTo({ top: 0, behavior: "instant" });
+    top();
+    const a = requestAnimationFrame(top), b = setTimeout(top, 120);
+    return () => { cancelAnimationFrame(a); clearTimeout(b); };
+  }, [path]);
   useEffect(() => {
     if (!open) return;
     document.documentElement.style.overflow = "hidden";
@@ -52,7 +63,7 @@ export function Header({ phone, tel, whatsapp, instagram }: { phone: string; tel
               {LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={current(l.href)} className="border-b border-transparent py-1 hover:border-line-strong aria-[current=page]:border-ink">{l.label}</Link>)}
             </nav>
           </div>
-          <Link href="/" aria-label="Skin Glow Geneva, accueil">
+          <Link href="/" onClick={accueil} aria-label="Skin Glow Geneva, accueil">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-petit.svg" alt="Skin Glow Geneva" width={1250} height={840} className="h-[4.1rem] w-auto lg:h-[4.9rem]" />
           </Link>
@@ -69,7 +80,7 @@ export function Header({ phone, tel, whatsapp, instagram }: { phone: string; tel
       <div id="menu" inert={!open} className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-bg px-6 pb-10 pt-28 transition-[opacity,visibility] duration-300 lg:hidden ${open ? "visible opacity-100" : "invisible opacity-0"}`}>
         <nav aria-label="Menu" className="grid gap-3.5">
           {[{ href: "/", label: "Accueil" }, ...LINKS, { href: "/rendez-vous", label: "Rendez-vous" }, { href: "/mon-espace", label: "Mon espace" }].map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined} className="pick t3 h-14 !justify-start px-6">{l.label}</Link>
+            <Link key={l.href} href={l.href} onClick={l.href === "/" ? accueil : () => setOpen(false)} aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined} className="pick t3 h-14 !justify-start px-6">{l.label}</Link>
           ))}
         </nav>
         <p className="small mt-8">Cabinet privé à Chêne-Bourg, Genève</p>
