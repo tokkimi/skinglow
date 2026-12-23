@@ -10,6 +10,13 @@ export const fill = (x: string, a: Appointment, c: Client, s: Settings) =>
 /** 079 … → 4179…, prêt pour WhatsApp. */
 export const intl = (phone: string) => phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "41");
 
+/** Le résumé du rendez-vous, affiché en tête des e-mails. */
+export function visitLines(a: Appointment, kind: "confirme" | "rappel" | "propose" | "annule"): [string, string][] {
+  if (!a.starts_at) return [];
+  const at = (iso: string) => `${longDay(dayOf(iso))}, ${timeOf(iso)}`, to = kind === "propose" ? a.preference.split("|")[1] : "";
+  return [["Soin", noms(a.soins)], ...(to ? [["Horaire actuel", at(a.starts_at)], ["Nouvel horaire proposé", at(to)]] as [string, string][] : [["Date", longDay(dayOf(a.starts_at))], ["Heure", timeOf(a.starts_at)]] as [string, string][])];
+}
+
 export const GERER = "Pour modifier ou annuler votre rendez-vous : ";
 export const PROPOSE = "Bonjour {prenom},\n\nJe dois déplacer votre rendez-vous du {date} à {heure} ({soin}).\n\nJe vous propose : {nouveau}.\n\nPour accepter ou choisir un autre horaire : {lien}\n\nMerci de votre compréhension,\nSkin Glow Geneva";
 export const ANNULE = "Bonjour {prenom},\n\nVotre rendez-vous du {date} à {heure} ({soin}) est annulé.\n\nPour choisir une autre date, écrivez-moi au {telephone}.\n\nÀ bientôt,\nSkin Glow Geneva";

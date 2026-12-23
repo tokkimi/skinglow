@@ -57,6 +57,8 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-t
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 ::selection { background: var(--sand); }
 :focus-visible { outline: 2px solid var(--cocoa); outline-offset: 3px; }
+/* Le cadre défilant d'une fenêtre peut recevoir le focus : aucun trait autour de lui, seuls les éléments à toucher en ont un. */
+dialog:focus-visible, dialog :is(div, section, form, h2):focus-visible { outline: none; }
 button, summary, label[for], select { cursor: pointer; }
 button:disabled { cursor: default; }
 

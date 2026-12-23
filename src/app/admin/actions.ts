@@ -7,10 +7,11 @@ import { soin } from "@/content/soins";
 import { adminRow, checkPassword, closeSession, hashPassword, openSession, requireAdmin, sha } from "@/lib/auth";
 import { isClear } from "@/lib/agenda";
 import { visitUrl } from "@/lib/visit";
-import { toInstant, today } from "@/lib/dates";
+import { chf, fullDay, toInstant, today } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
 import { disconnect, drop, push } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
+import { visitLines } from "@/lib/message";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { readSettings, readSoins, refreshPublic, type Settings } from "@/lib/settings";
 
@@ -160,11 +161,11 @@ export async function notify(id: string, kind: "confirme" | "rappel" | "propose"
   if (!a || !c) return { error: "Rendez-vous introuvable." };
   if (mail) {
     if (!canMail() || !c.email) return { error: "L’envoi d’e-mails n’est pas encore branché." };
-    try { await sendMail(c.email, mail.subject.slice(0, 200), mail.text.slice(0, 5000), (await readSettings()).email || undefined); } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
+    try { await sendMail(c.email, mail.subject.slice(0, 200), mail.text.slice(0, 5000), (await readSettings()).email || undefined, { details: visitLines(a, kind) }); } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
   }
   if (kind === "rappel" || kind === "confirme") await db.update<Appointment>("appointments", { id, [kind === "rappel" ? "reminded_at" : "confirmed_at"]: new Date().toISOString() });
   done();
-  return { ok: mail ? "Message envoyé." : "C’est noté." };
+  return { ok: mail ? `E-mail envoyé à ${c.email}.` : "C’est noté." };
 }
 
 /* Comptabilité */
@@ -186,6 +187,20 @@ export async function createInvoice(_: State, f: FormData): Promise<State> {
   });
   done();
   redirect(`/admin/comptabilite/factures/${inv.id}`);
+}
+/** La facture part directement chez la cliente, mise en page dans l'e-mail. */
+export async function mailInvoice(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const i = await db.one<Invoice>("invoices", { id: str(f, "id") }), c = i && (await db.one<Client>("clients", { id: i.client_id })), s = await readSettings();
+  if (!i || i.status === "annulee" || !c) return { error: "Facture introuvable." };
+  if (!c.email) return { error: "Cette cliente n’a pas d’adresse e-mail." };
+  if (!canMail()) return { error: "L’envoi d’e-mails n’est pas encore branché." };
+  const paid = i.status === "payee";
+  const text = [`Bonjour ${c.first_name},`, paid ? `Merci pour votre visite. Voici votre facture, réglée le ${fullDay(i.paid_at!)}${i.method ? ` (${i.method.toLowerCase()})` : ""}.` : `Voici votre facture${i.due ? `, à régler avant le ${fullDay(i.due)}` : ""}.${s.iban ? `\nRèglement par virement : ${s.iban}` : ""}`, i.note, "À bientôt,\nSkin Glow Geneva"].filter(Boolean).join("\n\n");
+  const details: [string, string][] = [["Date", fullDay(i.date)], ["Cliente", `${c.first_name} ${c.last_name}`.trim()], ...(s.legal_name ? [["Émise par", s.legal_name] as [string, string]] : []), ...(s.ide ? [["IDE", s.ide] as [string, string]] : [])];
+  const pied: [string, string][] = [["Total", chf(Number(i.total))], ...(Number(i.vat) > 0 ? [[`Dont TVA ${Number(i.vat_rate)} %`, `${Number(i.vat).toFixed(2)} CHF`] as [string, string]] : [])];
+  try { await sendMail(c.email, `Votre facture ${i.number}`, text, s.email || undefined, { titre: `Facture ${i.number}`, details, facture: { lignes: i.lines, pied } }); } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
+  return { ok: `Facture envoyée à ${c.email}.` };
 }
 export async function payInvoice(f: FormData) {
   await requireAdmin();

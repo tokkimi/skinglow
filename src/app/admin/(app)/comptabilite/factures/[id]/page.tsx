@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { payInvoice, voidInvoice } from "@/app/admin/actions";
 import { METHODS } from "@/components/admin/lists";
+import { MailInvoice } from "@/components/admin/mail-invoice";
 import { PrintButton } from "@/components/admin/print-button";
 import { Confirm } from "@/components/admin/ui";
 import { chf, fullDay, today } from "@/lib/dates";
@@ -38,6 +39,7 @@ export default async function Facture({ params }: PageProps<"/admin/comptabilite
           {i.note && <p className="mt-3 text-[0.8125rem] text-ink-soft">{i.note}</p>}
         </article>
         <aside className="no-print up grid gap-5 p-6">
+          {i.status !== "annulee" && <MailInvoice id={i.id} email={c?.email ?? ""} />}
           <PrintButton />
           {i.status === "a_payer" && <form action={payInvoice} className="grid gap-4 border-t border-line pt-5"><input type="hidden" name="id" value={i.id} /><label><span className="label">Réglée le</span><input className="field" type="date" name="paid_at" defaultValue={today()} /></label><label><span className="label">Par</span><select className="field" name="method">{METHODS.map((m) => <option key={m}>{m}</option>)}</select></label><button className="btn btn-primary btn-sm">Marquer comme payée</button></form>}
           {i.status !== "annulee" && <Confirm id={i.id} action={voidInvoice} ask="Annuler cette facture ?">Annuler la facture</Confirm>}

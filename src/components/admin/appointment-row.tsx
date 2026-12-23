@@ -74,7 +74,7 @@ export function Sheet({ a: row, client: c, clients, soins, settings, canMail, cl
       <ChangeNote a={a} />
       <div className="mt-5 border-t border-line pt-5">
         {c ? <Link href={`/admin/clientes/${c.id}`} className="link font-medium">{nameOf(c)}</Link> : nameOf(c)}
-        {c && <p className="mt-1 break-words text-[0.875rem] text-ink-soft">{c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>}{c.phone && c.email && <br />}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</p>}
+        {c && <p className="mt-1 break-words text-[0.875rem] text-ink-soft">{c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>}{c.phone && c.email && <br />}{c.email}</p>}
         <p className="small mt-1">Rappel par {a.remind_by === "email" ? "e-mail" : "WhatsApp"}{a.confirmed_at && `, confirmation envoyée le ${shortDay(dayOf(a.confirmed_at))}`}{a.reminded_at && `, rappel fait le ${shortDay(dayOf(a.reminded_at))}`}</p>
       </div>
       {(a.message || a.note) && <p className="mt-4 whitespace-pre-line rounded-[0.8rem] bg-bg-soft px-4 py-2.5 text-[0.8125rem] text-ink-soft">{[a.message, a.note].filter(Boolean).join("\n")}</p>}
@@ -138,10 +138,9 @@ function Notify({ a, c, s, canMail, close, kind: first_kind }: { a: Appointment;
       <label><span className="label">Objet de l’e-mail</span><input className="field" value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
       <div className="flex flex-wrap gap-3">
         {phone && <a className={cls("whatsapp")} href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => send(false)}>Envoyer sur WhatsApp</a>}
-        {c.email && (canMail
-          ? <button type="button" className={cls("email")} disabled={busy} onClick={() => send(true)}>{busy ? "Envoi en cours" : "Envoyer l’e-mail"}</button>
-          : <a className={cls("email")} href={`mailto:${c.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`} onClick={() => send(false)}>Envoyer par e-mail</a>)}
+        {c.email && <button type="button" className={cls("email")} disabled={busy || !canMail || Boolean(state?.ok)} onClick={() => send(true)}>{busy ? "Envoi en cours" : "Envoyer l’e-mail"}</button>}
       </div>
+      {c.email && !canMail && <p className="small">L’envoi par e-mail sera actif dès que Resend sera branché.</p>}
       {state?.ok && <p role="status" className="text-success">{state.ok}</p>}{state?.error && <p role="alert" className="text-danger">{state.error}</p>}
     </div>
   );

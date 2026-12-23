@@ -31,16 +31,17 @@ export function Agenda({ appts, google, today, first, ...p }: { appts: Appointme
           <button type="button" aria-label="Mois suivant" onClick={() => turn(1)} className="pick size-11 !rounded-full"><Arrow /></button>
         </div>
         <div className="mt-4 grid grid-cols-7 text-center text-[0.75rem] text-muted" aria-hidden="true">{["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((d) => <span key={d} className="pb-2">{d}</span>)}</div>
-        <div className="grid grid-cols-7 gap-1 lg:gap-2">
+        <div className="grid grid-cols-7 gap-x-1.5 gap-y-1.5 lg:gap-2">
           {cells.map((d) => {
             const l = (byDay.get(d) ?? []).filter((a) => !off(a)), g = google.some((x) => dayOf(x.starts_at) === d);
             return (
-              <button key={d} type="button" aria-pressed={day === d} aria-label={`${longDay(d)}, ${l.length} rendez-vous`} onClick={() => setDay(d)}
-                className={`flex h-[3.4rem] min-w-0 flex-col items-center rounded-[0.9rem] pt-2 tabular-nums lg:h-[6.4rem] lg:items-stretch lg:px-2 lg:text-left ${l.length ? "shadow-[var(--up-sm)]" : ""} ${d.startsWith(month) ? "" : "text-line-strong"} aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)]`}>
-                <span className={d === today ? "font-bold text-cocoa" : ""}>{Number(d.slice(8))}</span>
-                {l.length > 0 && <span className="mt-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-cocoa px-1 text-[0.6875rem] text-white lg:hidden">{l.length}</span>}
-                {!l.length && g && <span className="mt-1.5 size-1.5 rounded-full bg-line-strong" />}
-                <span className="hidden min-w-0 lg:block">{l.slice(0, 2).map((a) => <span key={a.id} className="mt-1 block truncate text-[0.75rem] leading-tight text-ink-soft"><b className="font-medium text-cocoa">{timeOf(a.starts_at!)}</b> {names.get(a.client_id)?.first_name}</span>)}{l.length > 2 && <span className="small block">et {l.length - 2} de plus</span>}</span>
+              <button key={d} type="button" aria-pressed={day === d} aria-label={`${longDay(d)}, ${l.length} rendez-vous`} onClick={() => setDay(d)} className="group flex min-w-0 flex-col items-center py-1 tabular-nums lg:min-h-[6.6rem] lg:py-1.5">
+                <span className={`relative grid aspect-square w-full max-w-[2.6rem] place-items-center rounded-full lg:max-w-[2.9rem] ${d.startsWith(month) ? "shadow-[var(--up-sm)]" : "text-line-strong"} ${d === today ? "font-bold text-cocoa" : ""} group-aria-pressed:text-cocoa group-aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)]`}>
+                  {Number(d.slice(8))}
+                  {l.length > 0 && <span className="absolute -right-1 -top-1 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-cocoa px-1 text-[0.6875rem] font-normal text-white">{l.length}</span>}
+                  {!l.length && g && <span className="absolute -bottom-0.5 size-1.5 rounded-full bg-line-strong" />}
+                </span>
+                <span className="hidden w-full min-w-0 text-center lg:block">{l.slice(0, 2).map((a) => <span key={a.id} className="mt-1 block truncate text-[0.75rem] leading-tight text-ink-soft"><b className="font-medium text-cocoa">{timeOf(a.starts_at!)}</b> {names.get(a.client_id)?.first_name}</span>)}{l.length > 2 && <span className="small block">et {l.length - 2} de plus</span>}</span>
               </button>
             );
           })}
