@@ -1,0 +1,22 @@
+import { Suspense } from "react";
+import { Bubble } from "@/components/site/bubble";
+import { Footer } from "@/components/site/footer";
+import { Header } from "@/components/site/header";
+import { Tracker } from "@/components/site/tracker";
+import { instagram, publicData, tel, whatsapp } from "@/lib/settings";
+
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const { settings: s } = await publicData();
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className="intro" aria-hidden="true"><img src="/logo.svg" alt="" /></div>
+      <a href="#contenu" className="btn btn-sm fixed left-4 top-4 z-[95] -translate-y-24 focus:translate-y-0">Aller au contenu</a>
+      <Header />
+      <main id="contenu">{children}</main>
+      <Footer />
+      <Bubble phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
+      <Suspense><Tracker /></Suspense>
+    </>
+  );
+}

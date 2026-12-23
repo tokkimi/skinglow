@@ -1,0 +1,47 @@
+import type { NextConfig } from "next";
+
+const dev = process.env.NODE_ENV === "development";
+const MAP = "https://tiles.openfreemap.org";
+
+const security = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  // Tant que le site n'est pas officiellement lancé, il reste hors des moteurs de recherche.
+  ...(process.env.SITE_INDEXABLE === "1" ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      // 'wasm-unsafe-eval' : suivi du visage MediaPipe, exécuté sur l'appareil.
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline'",
+      `img-src 'self' data: blob: ${MAP}`,
+      "media-src 'self' blob:",
+      "font-src 'self' data:",
+      `connect-src 'self' ${MAP}`,
+      "worker-src 'self' blob:",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "object-src 'none'",
+    ].join("; "),
+  },
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  turbopack: { root: __dirname },
+  serverExternalPackages: ["@electric-sql/pglite"],
+  outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*"] },
+  async headers() {
+    return [
+      { source: "/(.*)", headers: security },
+      { source: "/face-model/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
+  },
+};
+
+export default nextConfig;

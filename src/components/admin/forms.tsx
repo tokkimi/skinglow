@@ -1,0 +1,130 @@
+"use client";
+import { useState } from "react";
+import { changePassword, createInvoice, deleteClient, saveClient, saveExpense, saveSettings, saveSoin } from "@/app/admin/actions";
+import { chf } from "@/lib/dates";
+import type { Client } from "@/lib/db";
+import type { Settings, SoinPublic } from "@/lib/settings";
+import { CATEGORIES, METHODS } from "./lists";
+import { Form } from "./ui";
+
+type Done = { onDone?: () => void };
+
+export function ClientForm({ c, onDone }: { c?: Client } & Done) {
+  return (
+    <Form action={saveClient} submit="Enregistrer" onDone={onDone} className="grid grid-cols-2 gap-5">
+      <input type="hidden" name="id" value={c?.id ?? ""} />
+      <label><span className="label">Prénom</span><input className="field" name="first_name" defaultValue={c?.first_name} /></label>
+      <label><span className="label">Nom</span><input className="field" name="last_name" defaultValue={c?.last_name} /></label>
+      <label className="max-sm:col-span-full"><span className="label">E-mail</span><input className="field" type="email" name="email" defaultValue={c?.email} /></label>
+      <label className="max-sm:col-span-full"><span className="label">Téléphone</span><input className="field" type="tel" name="phone" defaultValue={c?.phone} /></label>
+      <label className="col-span-full"><span className="label">Notes sur la peau et le suivi</span><textarea className="field min-h-36" name="notes" defaultValue={c?.notes} /></label>
+    </Form>
+  );
+}
+export function DeleteClient({ id }: { id: string }) {
+  const [sure, setSure] = useState(false);
+  return sure
+    ? <div><p className="mb-3">La fiche et ses rendez-vous seront effacés définitivement.</p><Form action={deleteClient} submit="Effacer définitivement" small><input type="hidden" name="id" value={id} /></Form></div>
+    : <button type="button" className="link text-danger" onClick={() => setSure(true)}>Effacer cette fiche</button>;
+}
+
+export function ExpenseForm({ today, onDone }: { today: string } & Done) {
+  return (
+    <Form action={saveExpense} submit="Ajouter la dépense" onDone={onDone} className="grid grid-cols-2 gap-5">
+      <label><span className="label">Date</span><input className="field" type="date" name="date" defaultValue={today} required /></label>
+      <label><span className="label">Montant (CHF)</span><input className="field" name="amount" inputMode="decimal" required /></label>
+      <label><span className="label">Fournisseur</span><input className="field" name="supplier" /></label>
+      <label><span className="label">Catégorie</span><select className="field" name="category">{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+      <label><span className="label">Dont TVA (CHF)</span><input className="field" name="vat" inputMode="decimal" /></label>
+      <label><span className="label">Note</span><input className="field" name="note" /></label>
+    </Form>
+  );
+}
+
+type Line = { label: string; qty: string; price: string };
+export function InvoiceForm({ clients, soins, today, due, from }: { clients: Client[]; soins: { id: string; nom: string; price: number | null; promo: number | null }[]; today: string; due: string; from?: { id: string; client_id: string; soins: string[] } } & Done) {
+  const line = (id: string): Line => { const s = soins.find((x) => x.id === id); return { label: s?.nom ?? "", qty: "1", price: String(s?.promo ?? s?.price ?? "") }; };
+  const [lines, setLines] = useState<Line[]>(from?.soins.length ? from.soins.map(line) : [{ label: "", qty: "1", price: "" }]);
+  const [paid, setPaid] = useState(false);
+  const n = (v: string) => Number(v.replace(",", ".")) || 0;
+  const put = (i: number, p: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
+  return (
+    <Form action={createInvoice} submit="Créer la facture" className="grid grid-cols-2 gap-5">
+      <input type="hidden" name="appointment_id" value={from?.id ?? ""} />
+      <label className="col-span-full"><span className="label">Cliente</span><select className="field" name="client_id" defaultValue={from?.client_id ?? ""} required><option value="">Choisir</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}</select></label>
+      <label><span className="label">Date</span><input className="field" type="date" name="date" defaultValue={today} required /></label>
+      <label><span className="label">À payer avant le</span><input className="field" type="date" name="due" defaultValue={due} /></label>
+      <div className="col-span-full">
+        <label className="mb-4 block"><span className="label">Ajouter un soin</span><select className="field" value="" onChange={(e) => e.target.value && setLines([...lines.filter((l) => l.label), line(e.target.value)])}><option value="">Choisir dans la carte</option>{soins.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}</select></label>
+        <div className="grid gap-3">{lines.map((l, i) => (
+          <div key={i} className="grid grid-cols-[1fr_3.6rem_5.6rem] gap-2.5">
+            <input className="field !px-3" name="label" aria-label="Désignation" placeholder="Désignation" value={l.label} onChange={(e) => put(i, { label: e.target.value })} />
+            <input className="field !px-2 text-center" name="qty" aria-label="Quantité" inputMode="decimal" value={l.qty} onChange={(e) => put(i, { qty: e.target.value })} />
+            <input className="field !px-2 text-right" name="price" aria-label="Prix unitaire" placeholder="Prix" inputMode="decimal" value={l.price} onChange={(e) => put(i, { price: e.target.value })} />
+          </div>))}</div>
+        <div className="mt-3 flex justify-between"><button type="button" className="link" onClick={() => setLines([...lines, { label: "", qty: "1", price: "" }])}>Ajouter une ligne</button><span className="font-medium tabular-nums">{chf(Math.round(lines.reduce((t, l) => t + n(l.qty) * n(l.price), 0) * 100) / 100)}</span></div>
+      </div>
+      <label className="col-span-full"><span className="label">Mention (facultatif)</span><input className="field" name="note" /></label>
+      <label className="flex min-h-13 items-center gap-3"><input type="checkbox" name="paid" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="size-[1.15rem] accent-[var(--cocoa)]" />Déjà réglée</label>
+      {paid && <select className="field" name="method" aria-label="Moyen de paiement">{METHODS.map((m) => <option key={m}>{m}</option>)}</select>}
+    </Form>
+  );
+}
+
+export function SoinForm({ s }: { s: SoinPublic }) {
+  return (
+    <Form action={saveSoin} submit="Enregistrer" small className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <input type="hidden" name="id" value={s.id} />
+      <label><span className="label">Prix (CHF)</span><input className="field" name="price" inputMode="decimal" defaultValue={s.price ?? ""} /></label>
+      <label><span className="label">Durée (min)</span><input className="field" name="duration" inputMode="numeric" defaultValue={s.duration ?? ""} /></label>
+      <label><span className="label">Prix promo</span><input className="field" name="promo" inputMode="decimal" defaultValue={s.promo ?? ""} /></label>
+      <label><span className="label">Nom de la promo</span><input className="field" name="promo_label" defaultValue={s.promo_label} /></label>
+      <label className="col-span-full flex items-center gap-3"><input type="checkbox" name="visible" defaultChecked={s.visible} className="size-[1.15rem] accent-[var(--cocoa)]" />Visible sur le site</label>
+    </Form>
+  );
+}
+
+const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+export function HoursForm({ s }: { s: Settings }) {
+  return (
+    <Form action={saveSettings} submit="Enregistrer les horaires">
+      <div className="grid gap-3">{DAYS.map((d, i) => (
+        <div key={d} className="grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+          <label className="flex items-center gap-2.5"><input type="checkbox" name={`open${i}`} defaultChecked={Boolean(s.hours[i])} className="size-[1.15rem] accent-[var(--cocoa)]" />{d}</label>
+          <input className="field min-w-0 !px-2.5 sm:!px-3" type="time" name={`from${i}`} aria-label={`${d}, ouverture`} defaultValue={s.hours[i]?.from ?? "09:00"} />
+          <input className="field min-w-0 !px-2.5 sm:!px-3" type="time" name={`to${i}`} aria-label={`${d}, fermeture`} defaultValue={s.hours[i]?.to ?? "18:00"} />
+        </div>))}</div>
+      <label className="my-6 block"><span className="label">Un créneau proposé toutes les</span><select className="field" name="slot" defaultValue={s.slot}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></label>
+    </Form>
+  );
+}
+export function ContactForm({ s }: { s: Settings }) {
+  const F = ({ k, l, type = "text", full }: { k: keyof Settings; l: string; type?: string; full?: boolean }) => <label className={full ? "col-span-full" : ""}><span className="label">{l}</span><input className="field" type={type} name={k} defaultValue={String(s[k] ?? "")} /></label>;
+  return <Form action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">{F({ k: "street", l: "Rue et numéro", full: true })}{F({ k: "zip", l: "Code postal" })}{F({ k: "city", l: "Ville" })}{F({ k: "phone", l: "Téléphone et WhatsApp", type: "tel" })}{F({ k: "instagram", l: "Instagram" })}{F({ k: "email", l: "E-mail (reçoit les demandes)", type: "email", full: true })}</Form>;
+}
+export function LegalForm({ s }: { s: Settings }) {
+  return (
+    <Form action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">
+      <label className="col-span-full"><span className="label">Raison sociale ou nom complet</span><input className="field" name="legal_name" defaultValue={s.legal_name} /></label>
+      <label><span className="label">Numéro IDE</span><input className="field" name="ide" placeholder="CHE-000.000.000" defaultValue={s.ide} /></label>
+      <label><span className="label">TVA (%)</span><input className="field" name="vat_rate" inputMode="decimal" defaultValue={s.vat_rate} /></label>
+      <label className="col-span-full"><span className="label">IBAN affiché sur les factures</span><input className="field" name="iban" defaultValue={s.iban} /></label>
+      <p className="small col-span-full">Laissez la TVA à 0 si le cabinet n’y est pas assujetti.</p>
+    </Form>
+  );
+}
+export function MessagesForm({ s }: { s: Settings }) {
+  return (
+    <Form action={saveSettings} submit="Enregistrer les messages" className="grid gap-5">
+      <label><span className="label">Confirmation, objet</span><input className="field" name="confirm_subject" defaultValue={s.confirm_subject} /></label>
+      <label><span className="label">Confirmation, message</span><textarea className="field min-h-60" name="confirm" defaultValue={s.confirm} /></label>
+      <label><span className="label">Rappel, objet</span><input className="field" name="reminder_subject" defaultValue={s.reminder_subject} /></label>
+      <label><span className="label">Rappel, message</span><textarea className="field min-h-60" name="reminder" defaultValue={s.reminder} /></label>
+      <label className="flex items-start gap-3"><input type="checkbox" name="auto_reminders" defaultChecked={s.auto_reminders} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />Envoyer le rappel tout seul la veille, quand le canal est branché</label>
+      <p className="small">Remplacés automatiquement : {"{prenom} {date} {heure} {soin} {adresse} {telephone}"}</p>
+    </Form>
+  );
+}
+export function PasswordForm() {
+  return <Form action={changePassword} submit="Changer le mot de passe" className="grid gap-5"><label><span className="label">Mot de passe actuel</span><input className="field" type="password" name="current" autoComplete="current-password" required /></label><label><span className="label">Nouveau mot de passe</span><input className="field" type="password" name="password" autoComplete="new-password" minLength={10} required /></label></Form>;
+}

@@ -1,0 +1,53 @@
+/** Vérifie le schéma, la porte sg_api, les créneaux et les recommandations. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { dayOf, timeOf, toInstant } from "../src/lib/dates";
+import { recommend } from "../src/lib/recommend";
+import { buildAnalysis, MODULES } from "../src/lib/skin/engine";
+import { openDays } from "../src/lib/slots";
+import { SOINS } from "../src/content/soins";
+
+const db = new PGlite();
+const schema = readFileSync("supabase/schema.sql", "utf8");
+await db.exec("create role anon");
+await db.exec(schema);
+await db.exec(schema); // rejouable
+await db.exec("insert into sg.secret values (encode(sha256('s'), 'hex'))");
+const call = async (op: string, table = "", data: object = {}, secret = "s") => (await db.query<{ r: never }>("select public.sg_api($1,$2,$3,$4) as r", [secret, op, table, data])).rows[0].r as never;
+
+await db.exec("set role anon");
+await assert.rejects(call("list", "clients", {}, "faux"), /forbidden/);
+await assert.rejects(call("list", "secret"), /unknown table/);
+await assert.rejects(db.query("select * from sg.clients"), /permission denied/);
+const c: { id: string } = await call("insert", "clients", { first_name: "A'); drop table sg.clients;--", email: "a@b.ch", inconnu: 1 });
+const a: { id: string; status: string; soins: string[] } = await call("insert", "appointments", { client_id: c.id, soins: ["hydraskin"], starts_at: toInstant("2027-07-01", "10:00") });
+assert.equal(a.status, "demande"); assert.deepEqual(a.soins, ["hydraskin"]);
+const up: { status: string; soins: string[] } = await call("update", "appointments", { id: a.id, status: "confirme" });
+assert.equal(up.status, "confirme"); assert.deepEqual(up.soins, ["hydraskin"]);
+const i1: { number: string } = await call("insert", "invoices", { client_id: c.id, date: "2026-12-30", lines: [{ label: "x", qty: 1, price: 150 }], total: 150 });
+const i2: { number: string } = await call("insert", "invoices", { client_id: c.id, date: "2026-12-31", total: 1 });
+const i3: { number: string } = await call("insert", "invoices", { client_id: c.id, date: "2027-01-02", total: 1 });
+assert.deepEqual([i1.number, i2.number, i3.number], ["2026-001", "2026-002", "2027-001"]);
+await assert.rejects(call("delete", "clients", { id: c.id }), /foreign key/); // factures protégées
+await call("upsert", "soins", { id: "hydraskin", price: 120, promo: null });
+await call("upsert", "soins", { id: "hydraskin", price: 130 });
+const [s]: { price: number }[] = await call("list", "soins", { id: "hydraskin" }); assert.equal(s.price, 130);
+await call("upsert", "settings", { id: 1, data: { city: "X" } });
+const st: { visitors: number; days: unknown[] } = await call("stats", "", { days: 7 }); assert.equal(st.visitors, 0); assert.equal(st.days.length, 7);
+
+for (const d of ["2026-01-15", "2026-07-15", "2027-03-28"]) { const t = toInstant(d, "09:30"); assert.equal(dayOf(t), d); assert.equal(timeOf(t), "09:30"); }
+const all = Array(7).fill({ from: "09:00", to: "12:00" });
+const free = openDays(all, 30, 60, []); assert.deepEqual(free[0].slots, ["09:00", "09:30", "10:00", "10:30", "11:00"]);
+const busy = openDays(all, 30, 60, [{ starts_at: toInstant(free[0].day, "10:00"), duration: 60 }]); assert.deepEqual(busy[0].slots, ["09:00", "11:00"]);
+
+const ids = SOINS.map((x) => x.id);
+const scan = (o: Partial<Record<(typeof MODULES)[number], number>>, referral?: string) => recommend(buildAnalysis(MODULES.map((id) => ({ id, score: o[id] ?? 1, confidence: 0.8, observable: true })), { referral }), ids);
+assert.equal(scan({ spots: 6 }).soins[0].soin.id, "biorepeel");
+assert.equal(scan({ acneScars: 6, wrinkles: 6 }).soins[0].soin.id, "microneedling");
+assert.ok(scan({ redness: 8, spots: 6, radiance: 5 }).soins.every((x) => !x.soin.intensif));
+assert.equal(scan({ spots: 6 }, "avis").soins.length, 0);
+assert.equal(scan({}).soins[0].soin.id, "hydraskin");
+for (const m of ["dryness", "blackheads", "darkCircles"] as const) console.log(m, scan({ [m]: 6 }).soins.map((x) => x.soin.nom));
+console.log("Tout est bon.");
+process.exit(0);
