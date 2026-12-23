@@ -3,20 +3,19 @@ import { useEffect, useRef } from "react";
 
 /**
  * Fond vidéo de l'accueil, en boucle, sans son ni commande.
- * hero-*.mp4 : le vrai cabinet et les gestes. Entre deux, de vrais plans de Genève, de serviettes et de bougie (Pexels, licence libre).
+ * hero-*.mp4 : le vrai cabinet et les gestes. Entre deux, de vrais plans de Genève, de bougie (Pexels, licence libre).
  * Une image fixe s'affiche d'abord : en économie d'énergie ou sur un réseau lent, on garde cette image, jamais un bouton de lecture.
  */
 const px = (id: number, ...f: string[]) => f.map((x) => `https://videos.pexels.com/video-files/${id}/${id}-${x}.mp4`);
 type Clip = { de: number; a: number; src: { ordi: string[]; mobile: string[] }; ext?: "geneve" | "doux" };
 const NOUS = { ordi: ["/video/hero-ordi.mp4"], mobile: ["/video/hero-mobile.mp4"] };
-const G = ["hd_2048_1080_30fps", "hd_2732_1440_30fps"], S = ["hd_1920_1080_30fps", "uhd_2560_1440_30fps"], B = ["hd_1920_1080_25fps"];
+const G = ["hd_2048_1080_30fps", "hd_2732_1440_30fps"], B = ["hd_1920_1080_25fps"];
 const CLIPS: Clip[] = [
   { de: 0, a: 5.6, src: NOUS },
   { de: 1, a: 6.5, src: { ordi: px(10890148, ...G), mobile: px(10890148, "hd_1366_720_30fps", ...G) }, ext: "geneve" },
   { de: 5, a: 10.4, src: NOUS },
-  { de: 0.5, a: 5, src: { ordi: px(12805145, ...S), mobile: px(12805145, "hd_1280_720_30fps", ...S) }, ext: "doux" },
+  { de: 1, a: 6, src: { ordi: px(7020171, ...B), mobile: px(7020171, "hd_1280_720_25fps", ...B) }, ext: "doux" },
   { de: 9.8, a: 15.1, src: NOUS },
-  { de: 1, a: 5.5, src: { ordi: px(7020171, ...B), mobile: px(7020171, "hd_1280_720_25fps", ...B) }, ext: "doux" },
 ];
 const FONDU = 0.9;
 
@@ -39,7 +38,7 @@ export function HeroVideo() {
       x.src = essais[0]; x.load();
     };
     const prepare = (apres: number) => {
-      if (stop || mort.size > 4) return;
+      if (stop || mort.size >= CLIPS.length - 1) return;
       pret = false; suivant = apres;
       do suivant = (suivant + 1) % CLIPS.length; while (mort.has(suivant));
       charge(v[1 - on], suivant, () => { pret = true; });

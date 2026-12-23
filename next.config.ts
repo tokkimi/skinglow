@@ -19,7 +19,7 @@ const security = [
       `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: ${MAP}`,
-      // Plans de Genève et de serviettes du fond de l'accueil (Pexels, licence libre), rituels publiés par le cabinet (Instagram).
+      // Plans de Genève et de bougie du fond de l'accueil (Pexels, licence libre), rituels publiés par le cabinet (Instagram).
       "media-src 'self' blob: https://videos.pexels.com",
       "frame-src https://www.instagram.com",
       "font-src 'self' data:",
