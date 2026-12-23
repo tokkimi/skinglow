@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookiesLink } from "./cookies";
 import { address, publicData } from "@/lib/settings";
 
 const LEGAL = [["/cgv", "Conditions générales"], ["/cgu", "Conditions d’utilisation"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]] as const;
@@ -12,6 +13,7 @@ export async function Footer() {
       <p className="small mt-3">{address(s)}</p>
       <nav aria-label="Informations légales" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1">
         {LEGAL.map(([h, l]) => <Link key={h} href={h} className="py-1 text-[0.75rem] text-muted hover:text-ink">{l}</Link>)}
+        <CookiesLink />
       </nav>
     </footer>
   );

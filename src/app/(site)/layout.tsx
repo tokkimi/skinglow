@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Avis } from "@/components/site/avis";
 import { Bubble } from "@/components/site/bubble";
+import { Cookies } from "@/components/site/cookies";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { Intro } from "@/components/site/intro";
@@ -20,6 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Avis />
         <Footer />
         <Bubble phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
+        <Cookies />
       </SoinsProvider>
       <Suspense><Tracker /></Suspense>
     </>

@@ -138,6 +138,10 @@ button:disabled { cursor: default; }
   .hero-plan[data-plan="doux"] { filter: blur(2.5px) sepia(0.12) saturate(0.9) brightness(1.04); transform: scale(1.03); }
 }
 
+.cookies { animation: cookies 0.5s var(--ease) both; }
+@keyframes cookies { from { opacity: 0; transform: translateY(1rem); } }
+@media (prefers-reduced-motion: reduce) { .cookies { animation: none; } }
+
 /* Ruban des soins. */
 .ribbon { display: flex; overflow-x: auto; scrollbar-width: none; padding-block: 2rem 2.75rem; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; }
 .ribbon::-webkit-scrollbar { display: none; }
