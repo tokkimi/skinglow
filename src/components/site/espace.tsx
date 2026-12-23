@@ -55,7 +55,7 @@ function Wishlist({ toCart }: { toCart: () => void }) {
           const on = cart.includes(s.id);
           return (
             <li key={s.id} className="up relative flex flex-col p-2 !rounded-[1.35rem]">
-              <SoinLink id={s.id} className="block"><span className="block aspect-[4/5] overflow-hidden rounded-[1rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 15rem, 48vw" className="h-full w-full" /></span><span className="t3 block px-2 pt-3">{s.nom}</span></SoinLink>
+              <SoinLink id={s.id} className="block shrink-0"><span className="block aspect-[4/5] overflow-hidden rounded-[1rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 15rem, 48vw" className="h-full w-full" /></span><span className="t3 block px-2 pt-3">{s.nom}</span></SoinLink>
               <button type="button" aria-label={`Retirer ${s.nom} de ma wishlist`} onClick={() => wish(s.id)} className="absolute right-3.5 top-3.5 grid size-10 place-items-center rounded-full bg-bg/90 text-cocoa"><Heart on /></button>
               <button type="button" aria-pressed={on} disabled={!on && cart.length >= MAX_CART} onClick={() => basket(s.id)} className="pick mx-1 mb-1 mt-auto h-10 !rounded-full px-1 text-[0.75rem] [margin-top:0.9rem]">{on ? "Dans le panier" : "Ajouter au panier"}</button>
             </li>

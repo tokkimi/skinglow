@@ -78,24 +78,24 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
     return () => { document.documentElement.style.overflow = ""; d?.close(); };
   }, []);
   return (
-    <dialog ref={ref} onClose={(e) => e.target === ref.current && close()} onClick={(e) => e.target === ref.current && close()} aria-labelledby="fiche-titre" className="fiche m-auto max-h-[88dvh] w-[min(54rem,calc(100vw-2.25rem))] overflow-hidden rounded-[2rem] bg-bg p-0 text-left text-ink">
+    <dialog ref={ref} onClose={(e) => e.target === ref.current && close()} onClick={(e) => e.target === ref.current && close()} aria-labelledby="fiche-titre" className="fiche m-auto max-h-[88dvh] w-[min(46rem,calc(100vw-2.25rem))] overflow-hidden rounded-[2rem] bg-bg p-0 text-left text-ink">
       <button type="button" onClick={close} aria-label="Fermer" autoFocus className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-bg/90 backdrop-blur-sm" style={{ boxShadow: "0 4px 14px rgba(69,34,15,.16)" }}><Close /></button>
-      <div className="grid max-h-[88dvh] overflow-y-auto overscroll-contain sm:grid-cols-[19rem_1fr]">
-        <Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 100vw" className="aspect-[4/3] w-full sm:sticky sm:top-0 sm:aspect-auto sm:h-full sm:max-h-[88dvh]" />
-        <div className="p-6 sm:p-10">
+      <div className="grid max-h-[88dvh] overflow-y-auto overscroll-contain sm:grid-cols-[17rem_1fr]">
+        <Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 100vw" className="aspect-[16/10] w-full sm:sticky sm:top-0 sm:aspect-auto sm:h-full sm:max-h-[88dvh]" />
+        <div className="p-6 sm:p-9">
           <h2 id="fiche-titre" className="t2 sm:pr-10">{s.nom}</h2>
           <p className="mt-3 text-ink-soft">{s.texte}</p>
           <Price s={s} className="mt-3" />
           <div className="mt-5"><Steps etapes={s.etapes} /></div>
           <dl className="mt-6 border-t border-line ">
-            {[["Pour quelles peaux", s.pour], ["Rythme conseillé", s.rythme], ["Après le soin", s.apres], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}
+            {[["Pour quelles peaux", s.pour], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}
           </dl>
-          <div className="mt-6 grid gap-3.5">
-            <Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary">Prendre rendez-vous</Link>
-            <button type="button" className="btn" aria-pressed={loved} onClick={() => wish(s.id)}><span className={loved ? "text-cocoa" : ""}><Heart on={loved} /></span>{loved ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button>
-            <button type="button" className="btn" aria-pressed={inCart} disabled={full} onClick={() => basket(s.id)}><Bag />{inCart ? "Dans mon panier" : full ? "Panier complet, 5 soins" : "Ajouter au panier"}</button>
+          <Link href={`/soins/${s.id}`} className="link mt-5 block w-fit text-[0.8125rem] text-muted">Tout savoir sur ce soin</Link>
+          <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 grid grid-cols-2 gap-3 bg-bg/95 px-6 pb-6 pt-4 backdrop-blur-sm sm:-mx-9 sm:-mb-9 sm:px-9 sm:pb-8">
+            <Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary col-span-2">Prendre rendez-vous</Link>
+            <button type="button" className="btn !px-2" aria-pressed={loved} onClick={() => wish(s.id)}><span className={loved ? "text-cocoa" : ""}><Heart on={loved} /></span>{loved ? "Dans ma wishlist" : "Ma wishlist"}</button>
+            <button type="button" className="btn !px-2" aria-pressed={inCart} disabled={full} onClick={() => basket(s.id)}><Bag />{inCart ? "Dans le panier" : full ? "Panier complet" : "Panier"}</button>
           </div>
-          <Link href={`/soins/${s.id}`} className="link mx-auto mt-5 block w-fit text-[0.8125rem] text-muted">Le déroulé complet du soin</Link>
         </div>
       </div>
     </dialog>

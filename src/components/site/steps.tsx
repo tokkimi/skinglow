@@ -16,7 +16,7 @@ export function Steps({ etapes, light }: { etapes: Etape[]; light?: boolean }) {
         {etapes.map((x, i) => (
           <li key={x.titre} className="relative">
             {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-[1.375rem] h-px w-full ${light ? "bg-white/45" : "bg-line-strong"}`} />}
-            <button type="button" aria-haspopup="dialog" onClick={() => setAt(i)} className="relative flex w-full flex-col items-center px-1 text-center">
+            <button type="button" aria-haspopup="dialog" onClick={() => setAt(i)} className="relative z-[1] flex w-full flex-col items-center px-1 text-center">
               <span className="grid size-11 place-items-center"><span className={`dot ${light ? "dot-light" : ""}`} style={{ animationDelay: `${i * 0.32}s` }} /></span>
               <span className="text-[0.8125rem] leading-snug">{x.titre}</span>
             </button>
