@@ -17,10 +17,13 @@ export default async function Home() {
     <>
       <section className="relative isolate overflow-clip max-lg:-mt-[5.25rem]">
         <HeroVideo />
-        <div className="mx-auto flex min-h-[100svh] max-w-[96rem] flex-col items-center justify-center px-6 pb-16 pt-28 text-center lg:py-20 lg:min-h-[33rem]">
+        <div className="mx-auto flex min-h-[100lvh] max-w-[96rem] flex-col items-center justify-center px-6 pb-16 pt-28 text-center lg:py-20 lg:min-h-[33rem]">
           <h1 className="t1 max-w-[30rem]">Votre peau, au meilleur de sa lumière.</h1>
           <p className="mt-4 text-ink-soft">Soins du visage en cabinet privé, à Chêne-Bourg.</p>
-          <Link href="/soins" className="btn mt-8">Découvrir les soins</Link>
+          <div className="mt-8 grid w-full max-w-[16rem] gap-3.5 sm:w-auto sm:max-w-none sm:auto-cols-fr sm:grid-flow-col">
+            <Link href="/soins" className="btn">Découvrir les soins</Link>
+            <Link href="/skin-scanner" className="btn">Faire mon Skin Scanner</Link>
+          </div>
         </div>
       </section>
 
