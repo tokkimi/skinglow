@@ -18,5 +18,7 @@ export function visitLines(a: Appointment, kind: "confirme" | "rappel" | "propos
 }
 
 export const GERER = "Pour modifier ou annuler votre rendez-vous : ";
+/** Ajoute le lien personnel juste avant la signature. */
+export const avecLien = (texte: string, url: string) => { const p = texte.trim().split(/\n{2,}/), l = `${GERER}${url}`; return (/^(à bientôt|merci|cordialement|bien à vous)[^.]*$/i.test(p.at(-1)!) ? [...p.slice(0, -1), l, p.at(-1)!] : [...p, l]).join("\n\n"); };
 export const PROPOSE = "Bonjour {prenom},\n\nJe dois déplacer votre rendez-vous du {date} à {heure} ({soin}).\n\nJe vous propose : {nouveau}.\n\nPour accepter ou choisir un autre horaire : {lien}\n\nMerci de votre compréhension,\nSkin Glow Geneva";
 export const ANNULE = "Bonjour {prenom},\n\nVotre rendez-vous du {date} à {heure} ({soin}) est annulé.\n\nPour choisir une autre date, écrivez-moi au {telephone}.\n\nÀ bientôt,\nSkin Glow Geneva";

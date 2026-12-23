@@ -4,32 +4,49 @@ import { dayOf, longDay, timeOf } from "./dates";
 import { db, type Appointment, type Client } from "./db";
 import { push } from "./google";
 import { canMail, sendMail } from "./mail";
-import { change } from "./change";
-import { fill, GERER, intl, visitLines } from "./message";
+import { changement, confirmation, deplaceParCabinet, nom, reservation, type Mail } from "./mails";
+import { intl } from "./message";
 import { readSettings, type Settings } from "./settings";
-import { visitUrl } from "./visit";
 import { canWhatsapp, sendWhatsapp } from "./whatsapp";
 
-/** Nouveau rendez-vous pris en ligne : agenda Google, message à la gérante, confirmation à la cliente. */
+/** Où la gérante reçoit ses alertes : l'adresse des Réglages, sinon une adresse privée jamais affichée sur le site. */
+const gerante = (s: Settings) => s.email || process.env.MAIL_ALERTES || "";
+const envoyer = (to: string, m: Mail, repondre?: string) => sendMail(to, m.subject, m.text, repondre || undefined, m.extra);
+const lancer = async (jobs: Promise<unknown>[]) => { for (const r of await Promise.allSettled(jobs)) if (r.status === "rejected") console.error("notification", r.reason instanceof Error ? r.reason.message : r.reason); };
+const confirme = (a: Appointment) => db.update<Appointment>("appointments", { id: a.id, confirmed_at: new Date().toISOString() });
+
+/** Nouveau rendez-vous pris en ligne : agenda Google, message à la gérante, e-mail à la cliente. */
 export async function notifyBooking(a: Appointment, c: Client, phone: string, s: Settings) {
   const jobs: Promise<unknown>[] = [push(a.id)];
-  const [d, m] = a.preference.split("|");
-  const day = a.starts_at ? longDay(dayOf(a.starts_at)) : longDay(d), time = a.starts_at ? timeOf(a.starts_at) : m, who = `${c.first_name} ${c.last_name}`.trim();
-  if (canMail() && s.email) jobs.push(sendMail(s.email, `${a.status === "demande" ? "Rendez-vous à confirmer" : "Nouveau rendez-vous"} : ${who}, ${day}`, `${who}\n${day}, ${time}\n${noms(a.soins)}\n\n${phone}\n${c.email}\nRappel souhaité : ${a.remind_by === "email" ? "e-mail" : "WhatsApp"}${a.message ? `\n\n${a.message}` : ""}`, c.email));
-  if (canWhatsapp() && s.phone) jobs.push(sendWhatsapp(intl(s.phone), [who, day, time, noms(a.soins)]));
-  if (a.starts_at && a.status === "confirme") {
-    const send = a.remind_by === "email" ? canMail() && c.email && sendMail(c.email, fill(s.confirm_subject, a, c, s), `${fill(s.confirm, a, c, s)}\n\n${GERER}${visitUrl(a.id)}`, s.email || undefined, { details: visitLines(a, "confirme") }) : canWhatsapp() && sendWhatsapp(intl(phone), [c.first_name, day, time, noms(a.soins)]);
-    if (send) jobs.push(send.then(() => db.update<Appointment>("appointments", { id: a.id, confirmed_at: new Date().toISOString() })));
-  }
-  for (const r of await Promise.allSettled(jobs)) if (r.status === "rejected") console.error("notification", r.reason instanceof Error ? r.reason.message : r.reason);
+  if (!a.starts_at) return lancer(jobs);
+  const day = longDay(dayOf(a.starts_at)), time = timeOf(a.starts_at), attente = a.status === "demande", to = gerante(s), m = reservation(a, c, phone, s);
+  if (canMail() && to) jobs.push(envoyer(to, m.gerante, c.email));
+  if (canWhatsapp() && s.phone) jobs.push(sendWhatsapp(intl(s.phone), [nom(c), day, time, noms(a.soins)]));
+  // La cliente a toujours une trace écrite, même si elle préfère WhatsApp pour le rappel.
+  if (canMail() && c.email) jobs.push(envoyer(c.email, m.cliente, s.email).then(() => (attente ? null : confirme(a))));
+  if (!attente && a.remind_by === "whatsapp" && canWhatsapp()) jobs.push(sendWhatsapp(intl(phone), [c.first_name, day, time, noms(a.soins)]));
+  await lancer(jobs);
 }
 
-/** La cliente a déplacé, annulé ou répondu : l'agenda suit et la gérante est prévenue. */
+/** La cliente a déplacé, annulé ou répondu : l'agenda suit, la gérante est prévenue et la cliente reçoit sa confirmation. */
 export async function notifyChange(a: Appointment) {
-  await push(a.id);
-  const s = await readSettings(), c = await db.one<Client>("clients", { id: a.client_id }), k = change(a);
-  if (!canMail() || !s.email || !c || !k || !a.starts_at) return;
-  const at = (iso: string) => `${longDay(dayOf(iso))} à ${timeOf(iso)}`, who = `${c.first_name} ${c.last_name}`.trim();
-  const what = { annule: "a annulé", deplace: "a déplacé", accepte: "a accepté le nouvel horaire de", refuse: "garde l’horaire actuel de", propose: "" }[k.kind];
-  await sendMail(s.email, `${who} ${what} son rendez-vous`, `${who} ${what} son rendez-vous.\n\n${at(a.starts_at)}${k.kind === "deplace" ? `\nAvant : ${at(k.at)}` : ""}\n${noms(a.soins)}\n\n${c.phone}`, c.email || undefined);
+  const jobs: Promise<unknown>[] = [push(a.id)];
+  const s = await readSettings(), c = await db.one<Client>("clients", { id: a.client_id }), m = c && changement(a, c), to = gerante(s);
+  if (canMail() && c && m) {
+    if (to) jobs.push(envoyer(to, m.gerante, c.email));
+    if (c.email) jobs.push(envoyer(c.email, m.cliente, s.email));
+  }
+  await lancer(jobs);
+}
+
+/** La gérante confirme une demande ou change l'heure d'un rendez-vous confirmé : la cliente est prévenue aussitôt. Renvoie l'adresse touchée. */
+export async function notifyFromAdmin(before: Appointment, a: Appointment): Promise<string | null> {
+  if (!canMail() || a.status !== "confirme" || !a.starts_at || Date.parse(a.starts_at) < Date.now()) return null;
+  const nouveau = before.status === "demande", bouge = before.status === "confirme" && before.starts_at && Date.parse(before.starts_at) !== Date.parse(a.starts_at);
+  if (!nouveau && !bouge) return null;
+  const c = await db.one<Client>("clients", { id: a.client_id }), s = await readSettings();
+  if (!c?.email) return null;
+  await envoyer(c.email, nouveau ? confirmation(a, c, s) : deplaceParCabinet(a, c, before.starts_at!), s.email);
+  await confirme(a);
+  return c.email;
 }

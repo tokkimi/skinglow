@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-*" }, { protocol: "https", hostname: "images.pexels.com", pathname: "/photos/**" }], qualities: [90], minimumCacheTTL: 2678400, formats: ["image/avif", "image/webp"] },
   turbopack: { root: __dirname },
   serverExternalPackages: ["@electric-sql/pglite"],
-  outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*"] },
+  outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*", "./assets/pdf/*"] },
   // Une seule adresse officielle. Les anciennes y mènent, liens de rendez-vous compris. /api reste joignable : les tâches planifiées ne suivent pas les redirections.
   async redirects() {
     const site = process.env.SITE_URL;
@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/(.*)", headers: security },
       // L'admin, l'espace client et les liens de rendez-vous restent hors des moteurs de recherche, même après le lancement.
-      { source: "/(admin|rdv|mon-espace|api)/:reste*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/(admin|rdv|mon-espace|api|documents)/:reste*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/video/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/face-model/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];

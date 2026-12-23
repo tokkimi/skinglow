@@ -3,15 +3,19 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { soin } from "@/content/soins";
+import { noms, soin } from "@/content/soins";
+import { METHODS } from "@/components/admin/lists";
 import { adminRow, checkPassword, closeSession, hashPassword, openSession, requireAdmin, sha } from "@/lib/auth";
 import { isClear } from "@/lib/agenda";
 import { visitUrl } from "@/lib/visit";
-import { chf, fullDay, toInstant, today } from "@/lib/dates";
+import { toInstant, today } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
 import { disconnect, drop, push } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { visitLines } from "@/lib/message";
+import { docUrl, sendDoc } from "@/lib/doc";
+import { whatsappDoc } from "@/lib/mails";
+import { notifyFromAdmin } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { readSettings, readSoins, refreshPublic, type Settings } from "@/lib/settings";
 
@@ -115,14 +119,15 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
   const status = (["demande", "confirme", "honore", "annule", "absent"].find((s) => s === f.get("status")) ?? "confirme") as ApptStatus;
   const account_id = (await db.one<Client>("clients", { id: client_id }))?.account_id ?? null;
   const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: (f.get("remind_by") === "email" ? "email" : "whatsapp") as Appointment["remind_by"] };
-  let saved = id;
+  let saved = id, prevenue: string | null = null, rate = false;
   if (id) {
     const before = await db.one<Appointment>("appointments", { id });
     await db.update<Appointment>("appointments", { id, ...row, ...(before && before.starts_at && Date.parse(before.starts_at) !== Date.parse(row.starts_at) ? { reminded_at: null } : {}) });
+    if (before) try { prevenue = await notifyFromAdmin(before, { ...before, ...row }); } catch (e) { console.error("notification", e); rate = true; }
   } else saved = (await db.insert<Appointment>("appointments", { ...row, account_id, source: "admin" })).id;
   await push(saved);
   done();
-  return { ok: "Rendez-vous enregistré." };
+  return { ok: rate ? "Rendez-vous enregistré, mais l’e-mail à la cliente n’est pas parti." : prevenue ? `Enregistré, e-mail envoyé à ${prevenue}.` : "Rendez-vous enregistré." };
 }
 export async function setStatus(id: string, status: ApptStatus, quiet = false) {
   await requireAdmin();
@@ -188,19 +193,47 @@ export async function createInvoice(_: State, f: FormData): Promise<State> {
   done();
   redirect(`/admin/comptabilite/factures/${inv.id}`);
 }
-/** La facture part directement chez la cliente, mise en page dans l'e-mail. */
+/** La facture ou le reçu part directement chez la cliente, avec le PDF en pièce jointe. */
 export async function mailInvoice(_: State, f: FormData): Promise<State> {
   await requireAdmin();
-  const i = await db.one<Invoice>("invoices", { id: str(f, "id") }), c = i && (await db.one<Client>("clients", { id: i.client_id })), s = await readSettings();
-  if (!i || i.status === "annulee" || !c) return { error: "Facture introuvable." };
-  if (!c.email) return { error: "Cette cliente n’a pas d’adresse e-mail." };
   if (!canMail()) return { error: "L’envoi d’e-mails n’est pas encore branché." };
-  const paid = i.status === "payee";
-  const text = [`Bonjour ${c.first_name},`, paid ? `Merci pour votre visite. Voici votre facture, réglée le ${fullDay(i.paid_at!)}${i.method ? ` (${i.method.toLowerCase()})` : ""}.` : `Voici votre facture${i.due ? `, à régler avant le ${fullDay(i.due)}` : ""}.${s.iban ? `\nRèglement par virement : ${s.iban}` : ""}`, i.note, "À bientôt,\nSkin Glow Geneva"].filter(Boolean).join("\n\n");
-  const details: [string, string][] = [["Date", fullDay(i.date)], ["Cliente", `${c.first_name} ${c.last_name}`.trim()], ...(s.legal_name ? [["Émise par", s.legal_name] as [string, string]] : []), ...(s.ide ? [["IDE", s.ide] as [string, string]] : [])];
-  const pied: [string, string][] = [["Total", chf(Number(i.total))], ...(Number(i.vat) > 0 ? [[`Dont TVA ${Number(i.vat_rate)} %`, `${Number(i.vat).toFixed(2)} CHF`] as [string, string]] : [])];
-  try { await sendMail(c.email, `Votre facture ${i.number}`, text, s.email || undefined, { titre: `Facture ${i.number}`, details, facture: { lignes: i.lines, pied } }); } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
-  return { ok: `Facture envoyée à ${c.email}.` };
+  const doc = f.get("doc") === "recu" ? "recu" : "facture";
+  try {
+    const to = await sendDoc(doc, str(f, "id"));
+    return to ? { ok: `${doc === "recu" ? "Reçu envoyé" : "Facture envoyée"} à ${to}.` } : { error: "Document introuvable, ou cliente sans adresse e-mail." };
+  } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
+}
+/** Ce qu'il faut pour envoyer un document : liens PDF et message WhatsApp prêts. */
+export type DocReady = { id: string; number: string; total: number; paid_at: string | null; method: string; url: string; message: string };
+export type Receipt = { ready?: DocReady; due?: { id: string; number: string; total: number }; amount: string; today: string; error?: string };
+const ready = (i: Invoice, c: Client): DocReady => ({ id: i.id, number: i.number, total: Number(i.total), paid_at: i.paid_at, method: i.method, url: docUrl("recu", i.id), message: whatsappDoc("recu", c, docUrl("recu", i.id)) });
+/** Le reçu d'un rendez-vous : déjà prêt, facture à régler, ou paiement à noter. */
+export async function receipt(id: string): Promise<Receipt> {
+  await requireAdmin();
+  const a = await db.one<Appointment>("appointments", { id }), c = a && (await db.one<Client>("clients", { id: a.client_id }));
+  if (!a || !c) return { amount: "", today: today(), error: "Rendez-vous introuvable." };
+  const all = (await db.list<Invoice>("invoices", { appointment_id: id })).filter((i) => i.status !== "annulee"), paid = all.find((i) => i.status === "payee"), due = all.find((i) => i.status === "a_payer");
+  const carte = await readSoins(), prix = a.soins.map((x) => { const s = carte.find((y) => y.id === x); return s?.promo ?? s?.price ?? null; });
+  return { ...(paid ? { ready: ready(paid, c) } : due ? { due: { id: due.id, number: due.number, total: Number(due.total) } } : {}), amount: prix.every((x) => x != null) ? String(cents(prix.reduce((t: number, x) => t + Number(x), 0))) : "", today: today() };
+}
+/** Note le paiement d'un rendez-vous et prépare son reçu. Une facture existante est réutilisée, jamais doublée. */
+export async function payVisit(id: string, input: { amount: string; method: string; paid_at: string }): Promise<Receipt> {
+  await requireAdmin();
+  const now = await receipt(id);
+  if (now.ready || now.error) return now;
+  const paid_at = /^\d{4}-\d\d-\d\d$/.test(input.paid_at) ? input.paid_at : today(), method = METHODS.find((m) => m === input.method) ?? "";
+  if (now.due) await db.update<Invoice>("invoices", { id: now.due.id, status: "payee", paid_at, method });
+  else {
+    const total = cents(num(input.amount) ?? 0);
+    if (total <= 0) return { ...now, error: "Indiquez le montant payé." };
+    const a = (await db.one<Appointment>("appointments", { id }))!, s = await readSettings(), carte = await readSoins();
+    const prix = a.soins.map((x) => { const y = carte.find((z) => z.id === x); return Number(y?.promo ?? y?.price ?? 0); });
+    // Le détail par soin n'est repris que s'il tombe juste ; sinon une seule ligne au montant payé.
+    const lines: InvoiceLine[] = prix.every((p) => p > 0) && cents(prix.reduce((t, p) => t + p, 0)) === total ? a.soins.map((x, k) => ({ label: noms([x]), qty: 1, price: prix[k] })) : [{ label: noms(a.soins), qty: 1, price: total }];
+    await db.insert<Invoice>("invoices", { client_id: a.client_id, appointment_id: id, date: paid_at, due: null, lines, total, vat_rate: s.vat_rate, vat: cents(total - total / (1 + s.vat_rate / 100)), note: "", status: "payee", paid_at, method });
+  }
+  done();
+  return receipt(id);
 }
 export async function payInvoice(f: FormData) {
   await requireAdmin();

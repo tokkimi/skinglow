@@ -7,9 +7,10 @@ import { noms } from "@/content/soins";
 import { dayOf, longDay, shortDay, timeOf } from "@/lib/dates";
 import type { Appointment, ApptStatus, Client } from "@/lib/db";
 import { change } from "@/lib/change";
-import { ANNULE, fill, GERER, intl, PROPOSE } from "@/lib/message";
+import { ANNULE, avecLien, fill, intl, PROPOSE } from "@/lib/message";
 import type { Settings } from "@/lib/settings";
 import { AppointmentForm, type SoinLite } from "./appointment-form";
+import { Receipt } from "./receipt";
 import { Modal } from "./ui";
 
 export const STATUS: Record<ApptStatus, string> = { demande: "À confirmer", confirme: "Confirmé", honore: "Venue", annule: "Annulé", absent: "Absente" };
@@ -46,6 +47,7 @@ export function AppointmentRow({ hideName, ...p }: P & { hideName?: boolean }) {
         {a.status === "demande" && <Modal label={a.starts_at ? "Confirmer" : "Fixer l’horaire"} title="Confirmer le rendez-vous" className="btn btn-primary btn-xs">{(close) => <AppointmentForm a={{ ...a, status: "confirme" }} clients={p.clients} soins={p.soins} onDone={close} submit="Confirmer" />}</Modal>}
         {a.status === "confirme" && past && <><button type="button" className="btn btn-xs" onClick={() => set("honore")}>Elle est venue</button><button type="button" className="btn btn-xs" onClick={() => set("absent")}>Absente</button></>}
         {a.status === "honore" && <Link href={`/admin/comptabilite?facturer=${a.id}`} className="btn btn-xs">Facturer</Link>}
+        {c && (a.status === "honore" || (a.status === "confirme" && past)) && <Modal label="Reçu" title="Reçu de paiement" className="btn btn-xs">{() => <Receipt id={a.id} c={c} mail={a.remind_by === "email"} canMail={p.canMail} />}</Modal>}
         <Modal label="Ouvrir" title="Rendez-vous" className="btn btn-xs">{(close) => <Sheet {...p} close={close} />}</Modal>
       </div>
     </li>
@@ -55,7 +57,7 @@ export function AppointmentRow({ hideName, ...p }: P & { hideName?: boolean }) {
 type Kind = "confirme" | "rappel" | "propose" | "annule";
 /** Un rendez-vous ouvert : tout ce que la gérante peut en faire. */
 export function Sheet({ a: row, client: c, clients, soins, settings, canMail, close }: P & { close: () => void }) {
-  const [view, setView] = useState<"" | "edit" | "propose" | "cancel" | Kind>("");
+  const [view, setView] = useState<"" | "edit" | "propose" | "cancel" | "recu" | Kind>("");
   const [sent, setSent] = useState("");
   const [busy, go] = useTransition();
   const router = useRouter(), dirty = useRef(false);
@@ -65,6 +67,7 @@ export function Sheet({ a: row, client: c, clients, soins, settings, canMail, cl
   const past = Boolean(a.starts_at && Date.parse(a.starts_at) < Date.now()), active = a.status === "confirme" || a.status === "demande", k = change(a)?.kind;
   if (view === "edit") return <><Back onClick={() => setView("")} /><AppointmentForm a={a} clients={clients} soins={soins} onDone={close} /></>;
   if ((view === "confirme" || view === "rappel" || view === "annule" || (view === "propose" && sent)) && c) return <>{view === "annule" ? <p className="mb-5">Le rendez-vous est annulé. Prévenez {c.first_name} :</p> : <Back onClick={() => setView("")} />}{view === "propose" && <p className="mb-5">La proposition est prête. Envoyez-la à {c.first_name} : son lien lui permet d’accepter ou de choisir un autre horaire.</p>}<Notify a={a} c={c} s={settings} canMail={canMail} close={close} kind={view} /></>;
+  if (view === "recu" && c) return <><Back onClick={() => setView("")} /><Receipt id={a.id} c={c} mail={a.remind_by === "email"} canMail={canMail} changed={() => { dirty.current = true; }} /></>;
   if (view === "propose") return <><Back onClick={() => setView("")} /><Propose a={a} done={(x) => { dirty.current = true; setSent(x); }} /></>;
   return (
     <div>
@@ -87,6 +90,7 @@ export function Sheet({ a: row, client: c, clients, soins, settings, canMail, cl
             : <button type="button" className="btn btn-primary" onClick={() => setView("propose")}>Proposer un autre horaire</button>)}
           <button type="button" className="btn" onClick={() => setView("edit")}>Modifier</button>
           {a.status === "confirme" && !past && c && <button type="button" className="btn" onClick={() => setView(a.confirmed_at ? "rappel" : "confirme")}>Prévenir</button>}
+          {(a.status === "confirme" || a.status === "honore") && c && <button type="button" className="btn" onClick={() => setView("recu")}>Reçu de paiement</button>}
           {active && <button type="button" className="btn !text-danger" onClick={() => setView("cancel")}>Annuler</button>}
         </div>
       )}
@@ -116,7 +120,7 @@ function Notify({ a, c, s, canMail, close, kind: first_kind }: { a: Appointment;
   const [link, setLink] = useState("");
   const model = (k: Kind, url: string) => {
     const to = change(a)?.at ?? "";
-    const [sub, txt] = k === "propose" ? ["Un autre horaire pour votre rendez-vous", PROPOSE] : k === "annule" ? ["Votre rendez-vous est annulé", ANNULE] : k === "rappel" ? [s.reminder_subject, `${s.reminder}\n\n${GERER}{lien}`] : [s.confirm_subject, `${s.confirm}\n\n${GERER}{lien}`];
+    const [sub, txt] = k === "propose" ? ["Un autre horaire pour votre rendez-vous", PROPOSE] : k === "annule" ? ["Votre rendez-vous est annulé", ANNULE] : k === "rappel" ? [s.reminder_subject, avecLien(s.reminder, "{lien}")] : [s.confirm_subject, avecLien(s.confirm, "{lien}")];
     return [sub, txt].map((x) => fill(x, a, c, s).replaceAll("{lien}", url).replaceAll("{nouveau}", to && at(to)));
   };
   const [subject, setSubject] = useState("");
