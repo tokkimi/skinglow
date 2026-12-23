@@ -19,7 +19,8 @@ export const PHOTOS = {
   hydraneedling: { src: p(29648627), pos: "50% 40%" },
   microneedling: { src: p(39303923), pos: "50% 58%" },
   nanoneedling: { src: p(29648626), pos: "50% 45%" },
-  biorepeel: { src: p(12008270), pos: "50% 30%" },
+  // Le produit lui-même, détouré sur fond blanc.
+  biorepeel: { src: "/biorepeel.webp", pos: "50% 50%" },
   dermaplaning: { src: p(36497924), pos: "52% 50%" },
   microkystes: { src: p(5069423), pos: "50% 48%" },
   "drainage-lymphatique": { src: p(9335966), pos: "50% 55%" },
