@@ -32,7 +32,7 @@ export function Ribbon() {
       seen = pos;
       // Chaque photo glisse un peu moins vite que son cadre.
       const mid = pos + el.clientWidth / 2;
-      for (let i = 0; i < items.length; i++) { const d = (at[i] + w / 2 - mid) / el.clientWidth; if (Math.abs(d) < 0.9) imgs[i].style.transform = `translate3d(${(-d * 9).toFixed(2)}%,0,0) scale(1.2)`; }
+      for (let i = 0; i < items.length; i++) { const d = (at[i] + w / 2 - mid) / el.clientWidth; if (Math.abs(d) < 0.9) imgs[i].style.transform = `translate3d(${(-d * 5).toFixed(2)}%,0,0) scale(1.1)`; }
     };
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } });
     const ro = new ResizeObserver(measure);
@@ -64,7 +64,7 @@ export function Ribbon() {
         {[0, 1, 2].flatMap((k) => soins.map((s) => (
           <li key={`${k}-${s.id}`} aria-hidden={k !== 1 || undefined}>
             <SoinLink id={s.id} tabIndex={k !== 1 ? -1 : undefined} className="up block p-2.5">
-              <span className="block aspect-[3/4] overflow-hidden rounded-[1.3rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 60vw" className="h-full w-full scale-[1.2]" /></span>
+              <span className="block aspect-[4/5] overflow-hidden rounded-[1.3rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 60vw" className="h-full w-full scale-[1.1]" /></span>
               <span className="grid h-[4.25rem] place-items-center px-2 text-center font-title text-[1rem] leading-tight">{s.nom}</span>
             </SoinLink>
           </li>
