@@ -39,9 +39,17 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/**": ["./supabase/schema.sql", "./node_modules/@electric-sql/pglite/dist/*"] },
+  // Une seule adresse officielle. Les anciennes y mènent, liens de rendez-vous compris. /api reste joignable : les tâches planifiées ne suivent pas les redirections.
+  async redirects() {
+    const site = process.env.SITE_URL;
+    if (!site || process.env.VERCEL_ENV !== "production") return [];
+    return ["skinglow-tau.vercel.app", "skinglow-tokkimis-projects.vercel.app"].map((value) => ({ source: "/:path((?!api/).*)", has: [{ type: "host" as const, value }], destination: `${site}/:path`, permanent: true }));
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: security },
+      // L'admin, l'espace client et les liens de rendez-vous restent hors des moteurs de recherche, même après le lancement.
+      { source: "/(admin|rdv|mon-espace|api)/:reste*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/video/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/face-model/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
