@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type P = { x: number; y: number };
-const SIZE = 60, EDGE = 18;
+const SIZE = 80, EDGE = 18;
 
 /** Bulle de contact : on la touche pour l'ouvrir, on la glisse pour la déplacer. */
 export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel: string; whatsapp: string; instagram: string }) {
@@ -49,8 +49,8 @@ export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel
       )}
       <button
         type="button" aria-expanded={open} aria-controls="bulle" aria-label={open ? "Fermer" : "Nous contacter. Flèches du clavier pour déplacer la bulle."}
-        className={`grid touch-none place-items-center rounded-full bg-ink text-white select-none ${drag ? "cursor-grabbing" : "cursor-grab"}`}
-        style={{ width: SIZE, height: SIZE, boxShadow: "0 12px 30px rgba(50,36,26,.32), 0 0 0 5px var(--bg)" }}
+        className={`relative grid touch-none place-items-center rounded-full bg-bg text-cocoa select-none ${drag ? "cursor-grabbing" : "cursor-grab"}`}
+        style={{ width: SIZE, height: SIZE, boxShadow: "0 14px 34px rgba(69,34,15,.2), 0 2px 6px rgba(69,34,15,.08), inset 0 1px 0 #fff" }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { px: e.clientX, py: e.clientY, ...pos, moved: false }; }}
         onPointerMove={(e) => {
           const f = from.current; if (!f) return;
@@ -66,9 +66,13 @@ export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel
           if (d) { e.preventDefault(); setPos(clamp({ x: pos.x + d[0], y: pos.y + d[1] })); }
         }}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M20.5 11.6a8.2 8.2 0 0 1-12 7.3L4 20l1.2-4.2a8.2 8.2 0 1 1 15.3-4.2Z" />}
-        </svg>
+        <span className="pointer-events-none absolute inset-[5px] rounded-full border border-cocoa/25" aria-hidden="true" />
+        {open ? (
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src="/logo-nom.svg" alt="" width={353} height={77} draggable={false} className="pointer-events-none mt-1 h-auto w-[3.35rem]" />
+        )}
       </button>
     </div>
   );

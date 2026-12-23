@@ -205,7 +205,8 @@ export function FaceScanCapture({ labels, onCapture, onFallbackUpload }: FaceSca
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--cocoa)]">
             <div className="relative flex size-48 items-center justify-center">
               <span className="absolute inset-0 animate-[spin_2.8s_linear_infinite] rounded-full border-2 border-transparent border-r-white/30 border-t-white" />
-              <span className="text-sm text-white/90">Ouverture de la caméra</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="h-auto w-32 brightness-0 invert" />
             </div>
           </div>
         )}
