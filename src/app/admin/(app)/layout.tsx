@@ -16,9 +16,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const waiting = all.filter((a) => a.status === "demande" || isNew(a)).length;
   return (
     <div className="mx-auto w-full max-w-[84rem] px-4 pb-24 sm:px-8">
-      <header className="no-print flex h-20 items-center justify-between gap-4">
+      <header className="no-print flex h-24 items-center justify-between gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <Link href="/admin"><img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="h-auto w-28" /></Link>
+        <Link href="/admin"><img src="/logo-petit.svg" alt="Skin Glow Geneva" width={1246} height={836} className="h-[4.25rem] w-auto" /></Link>
         <div className="flex items-center gap-5 text-[0.8125rem]"><Link href="/" className="link">Voir le site</Link>{!DEMO && <form action={logout}><button className="link">Déconnexion</button></form>}</div>
       </header>
       {DEMO && <p className="no-print mb-6 rounded-[1rem] bg-sand px-5 py-3 text-[0.8125rem]"><strong className="font-medium">Démonstration.</strong> Les clientes et les chiffres sont fictifs, et rien n’est conservé. Le vrai suivi démarre dès que la base de données est branchée.</p>}

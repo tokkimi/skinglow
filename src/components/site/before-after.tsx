@@ -11,7 +11,7 @@ export function BeforeAfter({ cas }: { cas: Cas[] }) {
   return (
     <div className="mx-auto max-w-[40rem]">
       <div className="up p-2.5">
-        <div className="relative aspect-[4/3.6] touch-pan-y overflow-hidden rounded-[1.35rem] bg-sand">
+        <div className="relative aspect-square touch-pan-y overflow-hidden rounded-[1.35rem] bg-sand">
           {img(c.apres, `Après, ${c.titre}`)}
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - x}% 0 0)` }}>{img(c.avant, `Avant, ${c.titre}`)}</div>
           <span className={`pointer-events-none absolute left-3.5 top-3.5 rounded-full bg-bg px-3.5 py-1.5 text-[0.8125rem] transition-opacity ${x < 18 ? "opacity-0" : ""}`}>Avant</span>
@@ -24,7 +24,7 @@ export function BeforeAfter({ cas }: { cas: Cas[] }) {
         </div>
       </div>
       {cas.length > 1 && <div className="mt-5 grid auto-cols-fr grid-flow-col gap-3">{cas.map((k, n) => <button key={k.titre} type="button" aria-pressed={n === i} onClick={() => { setI(n); setX(50); }} className="pick min-h-11 !rounded-full px-2 text-[0.8125rem]">{k.titre}</button>)}</div>}
-      <p className="small mt-4 text-center">{c.note ? `${c.note} ` : ""}Clientes de Skin Glow, photos non retouchées, publiées avec leur accord. Les résultats varient d’une peau à l’autre.</p>
+      <p className="small mt-4 text-center">{c.note ? `${c.note} ` : ""}Photos de clientes de Skin Glow, recadrées. Les résultats varient d’une peau à l’autre.</p>
     </div>
   );
 }

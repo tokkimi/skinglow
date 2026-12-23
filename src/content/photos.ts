@@ -2,14 +2,14 @@
 const u = (id: string) => `https://images.unsplash.com/photo-${id}?fm=jpg&q=90&w=3840&fit=max`;
 const p = (id: number) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=3840`;
 
-export const HERO = u("1714636608872-048fc9231892");
 export const CABINET = u("1659417281281-41b32f7bb7c9");
-export const GLASS = p(7956137);
+/** Cliente de Skin Glow, photo du compte Instagram du cabinet. */
+export const GLASS = "/photos/glass-skin-cliente.jpg";
 export const SCANNER = p(3762763);
 export const AMBIANCE = {
-  lumiere: p(5069612),
+  lumiere: "/photos/luminotherapie.jpg",
   produits: u("1793539267093-8f8e0df6ee11"),
-  cabine: u("1797322596063-102b35b3b36a"),
+  cabine: "/photos/cabinet.jpg",
 };
 
 /** Les photos des soins fournies par Skin Glow. `pos` : point gardé au centre du cadre. */

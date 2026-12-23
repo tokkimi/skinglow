@@ -112,12 +112,31 @@ button:disabled { cursor: default; }
   .section { padding-block: 5.5rem; }
 }
 
-/* Ouverture : le trait du logo se dessine, une fois par visite. */
-.intro { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--bg); animation: intro-out 0.5s 1.05s ease both; pointer-events: none; }
-.intro img { width: 13rem; clip-path: inset(0 50%); animation: intro-in 0.8s 0.1s var(--ease) both; }
+/* Ouverture : la signature s'écrit, le nom se pose, puis le voile se lève. Une fois par visite. */
+.intro { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--bg); animation: intro-out 0.6s 2.5s ease both; pointer-events: none; }
+.intro svg { width: min(19rem, 68vw); height: auto; overflow: visible; animation: intro-out 0.35s 2.35s ease both; }
+.plume { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; animation: plume 1s 0.2s cubic-bezier(0.55, 0.1, 0.35, 1) both; }
+.plume-2 { animation: plume 0.85s 1.12s cubic-bezier(0.4, 0.1, 0.25, 1) both; }
+.intro-nom { animation: intro-nom 0.8s 1.35s var(--ease) both; }
+.intro-ville { animation: intro-nom 0.7s 1.65s var(--ease) both; }
+.intro-plein { animation: intro-plein 0.01s 1.99s linear both; }
 .seen .intro { display: none; }
-@keyframes intro-in { to { clip-path: inset(0 0); } }
+@keyframes intro-plein { from { opacity: 0; } }
+@keyframes plume { to { stroke-dashoffset: 0; } }
+@keyframes intro-nom { from { opacity: 0; transform: translateY(14px); } }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+
+/* Voile clair sur la vidéo : les textes foncés restent lisibles. */
+.hero-voile { background: radial-gradient(75% 42% at 50% 50%, rgba(247, 246, 244, 0.62), rgba(247, 246, 244, 0.16) 100%), linear-gradient(rgba(247, 246, 244, 0.62), rgba(247, 246, 244, 0.2) 9rem, rgba(247, 246, 244, 0.2)); }
+
+.hero-plan { transition: opacity 0.9s ease; pointer-events: none; }
+/* Les plans extérieurs prennent la chaleur du cabinet et, sur mobile, le même flou léger que la vidéo. */
+.hero-plan[data-plan="geneve"] { filter: sepia(0.3) saturate(0.8) brightness(1.15) contrast(0.88); object-position: 66% 50%; }
+.hero-plan[data-plan="doux"] { filter: sepia(0.12) saturate(0.9) brightness(1.04); }
+@media (max-width: 63.99rem) {
+  .hero-plan[data-plan="geneve"] { filter: blur(2.5px) sepia(0.3) saturate(0.8) brightness(1.15) contrast(0.88); transform: scale(1.03); }
+  .hero-plan[data-plan="doux"] { filter: blur(2.5px) sepia(0.12) saturate(0.9) brightness(1.04); transform: scale(1.03); }
+}
 
 /* Ruban des soins. */
 .ribbon { display: flex; overflow-x: auto; scrollbar-width: none; padding-block: 2rem 2.75rem; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; }
@@ -162,6 +181,7 @@ button:hover > .ball-box > * { animation-duration: 1.7s; }
 @keyframes voile { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .intro { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 @media print { .no-print { display: none !important; } body { background: #fff; } }

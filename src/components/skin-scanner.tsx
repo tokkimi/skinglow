@@ -128,7 +128,7 @@ export function SkinScanner({ visible }: { visible: string[] }) {
         )}
         {phase === "lecture" && (
           <div className="py-16 text-center" role="status">
-            <div className="up relative mx-auto grid size-48 place-items-center !rounded-full"><div className="in grid size-36 place-items-center !rounded-full">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.svg" alt="" width={353} height={119} className="h-auto w-[6.5rem]" /></div><span className="absolute inset-5 animate-spin rounded-full border-2 border-transparent border-t-cocoa" /></div>
+            <div className="up relative mx-auto grid size-48 place-items-center !rounded-full"><div className="in grid size-36 place-items-center !rounded-full">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.svg" alt="" width={1246} height={836} className="h-auto w-[6.75rem]" /></div><span className="absolute inset-5 animate-spin rounded-full border-2 border-transparent border-t-cocoa" /></div>
             <h2 className="t2 mt-10">Lecture de votre peau</h2>
             <p className="lead mx-auto mt-3">{["On repère votre visage.", "On vérifie la lumière et le cadrage.", "Comptez une vingtaine de secondes."][step]}</p>
           </div>

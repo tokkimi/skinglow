@@ -66,7 +66,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     return (
       <div ref={top} className="px-6 pb-10 pt-2 text-center sm:px-10" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-36" />
+        <img src="/logo.svg" alt="Skin Glow Geneva" width={1246} height={836} className="mx-auto h-auto w-44" />
         <h2 className="t2 mt-8">Merci {name}, votre rendez-vous est {sure ? "pris" : "demandé"}.</h2>
         <p className="mt-6 text-ink-soft">On se voit</p>
         <p className="t2 mt-1 !text-[1.45rem]">{when}</p>
@@ -86,7 +86,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     <div ref={top} className="px-5 pb-8 pt-2 sm:px-9">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-24" />
+        <img src="/logo.svg" alt="Skin Glow Geneva" width={1246} height={836} className="mx-auto h-auto w-32" />
         <h2 className="t2 mt-5 !text-[1.5rem]">{step === "agenda" ? "Votre rendez-vous" : "Vos coordonnées"}</h2>
       </div>
 

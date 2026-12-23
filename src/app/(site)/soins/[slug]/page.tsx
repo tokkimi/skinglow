@@ -7,6 +7,8 @@ import { Price } from "@/components/site/price";
 import { Steps } from "@/components/site/steps";
 import { WishButton } from "@/components/site/soins-provider";
 import { BeforeAfter } from "@/components/site/before-after";
+import { Reel } from "@/components/site/reel";
+import { REELS } from "@/content/reels";
 import { AVANT_APRES } from "@/content/avant-apres";
 import { PHOTOS } from "@/content/photos";
 import { SOINS, soin } from "@/content/soins";
@@ -57,6 +59,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
         </div>
       </section>
       {cas.length > 0 && <section className="section wrap !pb-0"><h2 className="t2 mb-7 text-center">Avant, après</h2><BeforeAfter cas={cas} /></section>}
+      {REELS[s.id] && <section className="section wrap !pb-0"><h2 className="t2 mb-7 text-center">Le rituel en vidéo</h2><Reel code={REELS[s.id]!} image={seance ?? s.image} nom={s.nom} /></section>}
       <section className="section wrap">
         <h2 className="t2 text-center">Le soin en {s.etapes.length} étapes</h2>
         <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} soin={s.id} /></div>

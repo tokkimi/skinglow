@@ -19,7 +19,9 @@ const security = [
       `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: ${MAP}`,
-      "media-src 'self' blob:",
+      // Plans de Genève et de serviettes du fond de l'accueil (Pexels, licence libre), rituels publiés par le cabinet (Instagram).
+      "media-src 'self' blob: https://videos.pexels.com",
+      "frame-src https://www.instagram.com",
       "font-src 'self' data:",
       `connect-src 'self'`,
       "worker-src 'self' blob:",
@@ -40,6 +42,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: security },
+      { source: "/video/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/face-model/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },

@@ -33,7 +33,7 @@ export function Steps({ etapes, soin }: { etapes: Etape[]; soin: string }) {
           <div className="relative px-7 pb-8 pt-9 sm:px-9">
             <button type="button" aria-label="Fermer" onClick={() => ref.current?.close()} className="absolute right-3 top-3 grid size-11 place-items-center rounded-full outline-none focus-visible:bg-bg-soft"><Close /></button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-24" />
+            <img src="/logo.svg" alt="Skin Glow Geneva" width={1246} height={836} className="mx-auto h-auto w-32" />
             <h3 id="etape" className="t2 mt-6 !text-[1.5rem]">{e.titre}</h3>
             <p className="mt-3 text-ink-soft">{e.texte}</p>
             {s && <><p className="mt-3 text-ink-soft">{s.principe}</p><p className="mt-4"><span className="block font-medium">Pour quelles peaux</span><span className="text-ink-soft">{s.pour}</span></p><Price s={s} className="mt-4 justify-center" /></>}

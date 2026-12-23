@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { BookLink } from "@/components/site/book-link";
 import { CameraLink } from "@/components/site/camera-link";
+import { HeroVideo } from "@/components/site/hero-video";
 import { Photo } from "@/components/site/photo";
 import { Ribbon } from "@/components/site/ribbon";
 import { Steps } from "@/components/site/steps";
-import { AMBIANCE, GLASS, HERO, SCANNER } from "@/content/photos";
+import { AMBIANCE, GLASS, SCANNER } from "@/content/photos";
 import { publicData } from "@/lib/settings";
 
 export const revalidate = 600;
@@ -14,9 +15,9 @@ export default async function Home() {
   const star = soins.find((s) => s.id === "korean-glass-skin");
   return (
     <>
-      <section className="relative isolate overflow-clip">
-        <Photo src={HERO} sizes="100vw" eager className="photo-nette absolute inset-0 -z-10 h-full w-full" />
-        <div className="mx-auto flex min-h-[25rem] max-w-[96rem] flex-col items-center justify-center px-6 py-20 text-center lg:min-h-[33rem]">
+      <section className="relative isolate overflow-clip max-lg:-mt-[5.25rem]">
+        <HeroVideo />
+        <div className="mx-auto flex min-h-[100svh] max-w-[96rem] flex-col items-center justify-center px-6 pb-16 pt-28 text-center lg:py-20 lg:min-h-[33rem]">
           <h1 className="t1 max-w-[30rem]">Votre peau, au meilleur de sa lumière.</h1>
           <p className="mt-4 text-ink-soft">Soins du visage en cabinet privé, à Chêne-Bourg.</p>
           <Link href="/soins" className="btn mt-8">Découvrir les soins</Link>
@@ -26,7 +27,7 @@ export default async function Home() {
       {star && (
         <section className="wrap pt-14 lg:pt-20">
           <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:p-4">
-            <Photo src={GLASS} pos="50% 38%" alt="Peau nue, lisse et lumineuse" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:aspect-[5/4.6]" />
+            <Photo src={GLASS} pos="50% 30%" alt="Cliente après un Korean Glass Skin" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:aspect-[5/4.6]" />
             <div className="px-4 pb-8 text-center lg:px-0 lg:pb-0 lg:pr-12">
               <h2 className="t1">Korean Glass Skin</h2>
               <p className="lead mx-auto mt-4">{star.principe}</p>
@@ -55,7 +56,7 @@ export default async function Home() {
       </section>
 
       <section className="grid gap-y-10 pb-6 sm:grid-cols-3 sm:gap-x-3">
-        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "80% 70%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
+        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "50% 58%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
           <figure key={k} className="text-center">
             <div className="decor"><Photo src={AMBIANCE[k]} pos={pos} sizes="(min-width: 640px) 34vw, 100vw" className="photo-nette aspect-[3/2] w-full" /></div>
             <figcaption className="mx-auto max-w-[20rem] px-5 pt-5"><h3 className="t3">{t}</h3><p className="mt-1 text-ink-soft">{d}</p></figcaption>

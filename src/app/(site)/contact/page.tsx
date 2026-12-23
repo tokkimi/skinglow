@@ -1,5 +1,6 @@
 import { BookLink } from "@/components/site/book-link";
 import type { Metadata } from "next";
+import { Photo } from "@/components/site/photo";
 import { CabinetMap } from "@/components/site/cabinet-map";
 import { address, instagram, publicData, tel, whatsapp } from "@/lib/settings";
 import { hasHours } from "@/lib/slots";
@@ -30,9 +31,12 @@ export default async function Contact() {
         ) : <p className="mt-8 text-ink-soft">Le cabinet reçoit uniquement sur rendez-vous.</p>}
         <BookLink className="btn btn-primary mt-9 max-sm:w-full">Prendre rendez-vous</BookLink>
       </div>
-      <div className="up self-start p-3 lg:sticky lg:top-28">
+      <div className="grid gap-7 self-start lg:sticky lg:top-28">
+        <div className="up p-3"><Photo src="/photos/cabinet.jpg" pos="50% 60%" alt="La cabine de soin de Skin Glow, à Chêne-Bourg" sizes="(min-width: 1024px) 36rem, 94vw" className="aspect-[5/4.6] w-full rounded-[1.35rem]" /></div>
+        <div className="up p-3">
         <CabinetMap lat={s.lat} lng={s.lng} exact={Boolean(s.street)} />
         <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address(s)}, Suisse`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm mt-3 w-full">Ouvrir l’itinéraire</a>
+        </div>
       </div>
     </section>
   );

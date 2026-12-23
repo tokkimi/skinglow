@@ -16,7 +16,7 @@ export default async function Connexion({ searchParams }: PageProps<"/admin/conn
     <main className="grid min-h-svh place-items-center p-5">
       <div className="up w-full max-w-md p-8 sm:p-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="Skin Glow Geneva" className="mx-auto w-40" />
+        <img src="/logo.svg" alt="Skin Glow Geneva" className="mx-auto w-52" />
         <h1 className="t3 mt-9 text-center">{first ? "Choisissez votre mot de passe" : "Administration"}</h1>
         <Form action={first ? activate : login} submit={first ? "Créer mon accès" : "Se connecter"} className="mt-6 grid gap-5">
           {first && <input type="hidden" name="code" value={code} />}

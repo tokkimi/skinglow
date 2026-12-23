@@ -71,7 +71,7 @@ export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         ) : (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src="/logo-nom.svg" alt="" width={353} height={77} draggable={false} className="pointer-events-none mt-1 h-auto w-[3.35rem]" />
+          <img src="/sg.svg" alt="" width={1090} height={598} draggable={false} className="pointer-events-none h-auto w-[3.1rem]" />
         )}
       </button>
     </div>
