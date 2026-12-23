@@ -9,13 +9,13 @@ import { pull } from "@/lib/google";
 import { notifyBooking } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { publicData, readSettings } from "@/lib/settings";
-import { hasHours, openDays } from "@/lib/slots";
+import { hasHours, openDays, PROVISOIRES } from "@/lib/slots";
 import { record } from "@/lib/track";
 
 const schema = z.object({
   soins: z.array(z.enum(SOINS.map((s) => s.id) as [string, ...string[]])).min(1).max(5),
   day: z.string().regex(/^\d{4}-\d\d-\d\d$/),
-  time: z.string().regex(/^(\d\d:\d\d|matin|apres-midi|fin-journee)$/),
+  time: z.string().regex(/^\d\d:\d\d$/),
   first_name: z.string().trim().min(1).max(60),
   last_name: z.string().trim().min(1).max(60),
   email: z.email().max(120),
@@ -49,23 +49,22 @@ export async function book(input: BookingInput): Promise<{ ok: true; ref?: strin
   try {
     const s = await readSettings();
     const duration = await visitLength(d.soins);
-    const exact = /\d/.test(d.time);
-    if (exact || hasHours(s.hours)) {
-      const free = openDays(s.hours, s.slot, duration, await busySlots()).find((x) => x.day === d.day);
-      if (!free?.slots.includes(d.time)) return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." };
-    }
+    // Tant que les horaires du cabinet ne sont pas réglés, le créneau est réservé mais reste à confirmer.
+    const sure = hasHours(s.hours);
+    const free = openDays(sure ? s.hours : PROVISOIRES, s.slot, duration, await busySlots()).find((x) => x.day === d.day);
+    if (!free?.slots.includes(d.time)) return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." };
     const email = d.email.toLowerCase();
     // On retrouve la cliente par son e-mail, sans jamais écraser sa fiche depuis le site.
     const me = await currentAccount();
     // Une fiche déjà connue n'est jamais reliée d'office : seul le cabinet peut le faire.
     const client = (await db.one<Client>("clients", { email })) ?? (await db.insert<Client>("clients", { account_id: me?.id ?? null, first_name: d.first_name, last_name: d.last_name, email, phone: d.phone }));
     const saved = await db.insert<Appointment>("appointments", {
-      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: exact ? "confirme" : "demande", source: d.scan ? "scan" : "site",
-      starts_at: exact ? toInstant(d.day, d.time) : null, preference: exact ? "" : `${d.day}|${d.time}`,
+      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: sure ? "confirme" : "demande", source: d.scan ? "scan" : "site",
+      starts_at: toInstant(d.day, d.time), preference: "",
       message: [d.message, d.scan && `Observations du scan : ${d.scan}`, client.phone && client.phone !== d.phone && `Téléphone indiqué : ${d.phone}`].filter(Boolean).join("\n"),
     });
     // Deux clientes sur le même créneau à la même seconde : la première enregistrée le garde.
-    if (exact) {
+    {
       const from = Date.parse(saved.starts_at!), to = from + saved.duration * 60_000;
       const rival = (await db.list<Appointment>("appointments")).some((x) => x.id !== saved.id && x.starts_at && (x.status === "confirme" || x.status === "demande") && Date.parse(x.starts_at) < to && Date.parse(x.starts_at) + x.duration * 60_000 > from && (x.created_at < saved.created_at || (x.created_at === saved.created_at && x.id < saved.id)));
       if (rival) { await db.remove("appointments", saved.id); return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." }; }

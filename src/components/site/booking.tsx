@@ -9,16 +9,20 @@ import { Close } from "./icons";
 import { MAX_CART, useSoins } from "./soins-provider";
 
 type Me = { first_name: string; last_name: string; email: string; phone: string; remind_by: "whatsapp" | "email" };
-type Agenda = { hours: Hours | null; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
-const MOMENTS = [["matin", "Matin"], ["apres-midi", "Après-midi"], ["fin-journee", "Fin de journée"]] as const;
-const QUAND: Record<string, string> = { matin: "dans la matinée", "apres-midi": "dans l’après-midi", "fin-journee": "en fin de journée" };
-const NONE: Hours = Array(7).fill(null);
+type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
+const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "short", timeZone: "UTC" });
+
+/** L'agenda est lu d'avance, pour s'afficher dès l'ouverture de la pop-up, puis rafraîchi derrière. */
+let last: { data: Agenda; at: number } | null = null, flying: Promise<Agenda> | null = null;
+export function readAgenda(): Promise<Agenda> {
+  return (flying ??= fetch("/api/agenda", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Agenda>; }).then((data) => { last = { data, at: Date.now() }; return data; }).finally(() => { flying = null; }));
+}
 export const heures = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, "0")}` : ""}`);
 
 /** Le rendez-vous en trois écrans : l'agenda, les coordonnées, le merci. */
 export function Booking({ initial, onClose }: { initial: string[]; onClose?: () => void }) {
   const { soins, booked } = useSoins();
-  const [data, setData] = useState<Agenda | null>(null);
+  const [data, setData] = useState<Agenda | null>(() => (last && Date.now() - last.at < 300_000 ? last.data : null));
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState(initial.slice(0, MAX_CART));
   const [choose, setChoose] = useState(!initial.length);
@@ -32,8 +36,9 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const [error, setError] = useState("");
   const [pending, go] = useTransition();
   const top = useRef<HTMLDivElement>(null);
+  const hoursRef = useRef<HTMLDivElement>(null);
 
-  const load = () => fetch("/api/agenda", { cache: "no-store" }).then((r) => r.json()).then((d: Agenda) => { setData(d); setFailed(false); return d; });
+  const load = () => readAgenda().then((d) => { setData(d); setFailed(false); return d; });
   useEffect(() => {
     void load().then((d) => d.me && setBy(d.me.remind_by)).catch(() => setFailed(true));
     try { setScan(sessionStorage.getItem("sg-scan") ?? ""); } catch {}
@@ -43,14 +48,14 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const list = picked.map((id) => soins.find((s) => s.id === id)).filter((s) => s != null);
   // Chaque soin compte pour sa durée réglée dans l'admin, une heure par défaut.
   const duration = Math.max(30, list.reduce((n, s) => n + (s.duration ?? 60), 0));
-  const hours = data?.hours ?? null;
-  const days = useMemo(() => (data ? openDays(data.hours ?? NONE, data.step, duration, data.busy) : []), [data, duration]);
+  const sure = data?.sure ?? false;
+  const days = useMemo(() => (data ? openDays(data.hours, data.step, duration, data.busy).map((d) => ({ ...d, label: longDay(d.day), month: MOIS.format(new Date(`${d.day}T12:00Z`)) })) : []), [data, duration]);
   const slots = days.find((d) => d.day === day)?.slots ?? [];
-  const full = Boolean(hours) && days.length > 0 && !days.some((d) => d.slots.length);
+  const full = days.length > 0 && !days.some((d) => d.slots.length);
   const priced = list.length > 0 && list.every((s) => s.price != null);
   const total = list.reduce((n, s) => n + (s.promo ?? s.price ?? 0), 0);
   const alone = picked.includes("microneedling") && picked.length > 1;
-  const when = `${longDay(day || "2026-01-01")} ${hours ? `à ${time}` : (QUAND[time] ?? "")}`;
+  const when = `${longDay(day || "2026-01-01")} à ${time}`;
   const toggle = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-MAX_CART)); setTime(""); };
   const names = list.map((s) => s.nom).join(", ");
   const lead = days.length ? weekday(days[0].day) : 0;
@@ -76,12 +81,12 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
       <div ref={top} className="px-6 pb-10 pt-12 text-center sm:px-10" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="Skin Glow Geneva" width={353} height={119} className="mx-auto h-auto w-36" />
-        <h2 className="t2 mt-8">Merci {name}, votre rendez-vous est {hours ? "pris" : "demandé"}.</h2>
+        <h2 className="t2 mt-8">Merci {name}, votre rendez-vous est {sure ? "pris" : "demandé"}.</h2>
         <p className="mt-6 text-ink-soft">On se voit</p>
         <p className="t2 mt-1 !text-[1.45rem]">{when}</p>
         <p className="mt-3 text-ink-soft">{names}</p>
         <address className="in mx-auto mt-6 w-fit px-6 py-4 not-italic">Skin Glow Geneva<br />{data?.address}</address>
-        <p className="small mx-auto mt-4 max-w-[22rem]">{hours ? "" : "Skin Glow vous confirme l’heure exacte. "}Votre rappel arrivera par {by === "email" ? "e-mail" : "WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
+        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}Votre rappel arrivera par {by === "email" ? "e-mail" : "WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
         <p className="t3 mt-6">À très vite !</p>
         <div className="mt-7 grid gap-3">
           <Link href="/mon-espace" onClick={onClose} className="btn">{data?.me ? "Voir mes rendez-vous" : "Créer mon espace"}</Link>
@@ -119,18 +124,18 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
                 {days.map((d, i) => {
                   const n = Number(d.day.slice(8));
                   return (
-                    <button key={d.day} type="button" aria-pressed={day === d.day} aria-label={longDay(d.day)} disabled={hours ? !d.slots.length : false} onClick={() => { setDay(d.day); setTime(""); }}
+                    <button key={d.day} type="button" aria-pressed={day === d.day} aria-label={d.label} disabled={!d.slots.length} onClick={() => { setDay(d.day); setTime(""); requestAnimationFrame(() => hoursRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); }}
                       className="relative mx-auto grid aspect-square w-[88%] max-w-10 place-items-center rounded-full tabular-nums transition-shadow disabled:text-line-strong aria-pressed:text-cocoa aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)] [&:not(:disabled):not([aria-pressed=true])]:shadow-[var(--up-sm)]">
-                      {n}{(n === 1 || i === 0) && <span className="absolute bottom-0.5 text-[0.5625rem] leading-none opacity-70">{new Intl.DateTimeFormat("fr-CH", { month: "short", timeZone: "UTC" }).format(new Date(`${d.day}T12:00Z`))}</span>}
+                      {n}{(n === 1 || i === 0) && <span className="absolute bottom-0.5 text-[0.5625rem] leading-none opacity-70">{d.month}</span>}
                     </button>
                   );
                 })}
               </div>
               {full && <p className="mt-5 text-center">Aucune plage de {heures(duration)} n’est libre d’un seul tenant. Retirez un soin pour voir plus de créneaux.</p>}
               {day && (
-                <div className="mt-6" aria-live="polite">
+                <div ref={hoursRef} className="mt-6" aria-live="polite">
                   <h3 className="t3 text-center first-letter:uppercase">{longDay(day)}</h3>
-                  <div className={`mt-4 grid gap-3 ${hours ? "grid-cols-4" : "grid-cols-3"}`}>{(hours ? slots.map((t) => [t, t] as const) : MOMENTS).map(([k, l]) => <button key={k} type="button" aria-pressed={time === k} onClick={() => setTime(k)} className="pick h-11 !rounded-full px-1 text-[0.8125rem] tabular-nums">{l}</button>)}</div>
+                  <div className={`mt-4 grid gap-3 grid-cols-4`}>{slots.map((k) => <button key={k} type="button" aria-pressed={time === k} onClick={() => setTime(k)} className="pick h-11 !rounded-full px-1 text-[0.8125rem] tabular-nums">{k}</button>)}</div>
                 </div>
               )}
               {error && <p role="alert" className="mt-4 text-center text-danger">{error}</p>}

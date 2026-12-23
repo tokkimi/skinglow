@@ -35,7 +35,7 @@ export function AppointmentRow({ a, client: c, clients, soins, settings, canMail
       {(a.message || a.note) && <p className="mt-2 whitespace-pre-line rounded-[0.8rem] bg-bg-soft px-4 py-2.5 text-[0.8125rem] text-ink-soft">{[a.message, a.note].filter(Boolean).join("\n")}</p>}
       {(a.confirmed_at || a.reminded_at) && <p className="small mt-2">{[a.confirmed_at && `Confirmation envoyée le ${shortDay(dayOf(a.confirmed_at))}`, a.reminded_at && `Rappel fait le ${shortDay(dayOf(a.reminded_at))}`].filter(Boolean).join(", ")}</p>}
       <div className="mt-3.5 flex flex-wrap gap-3">
-        {a.status === "demande" && <Modal label="Fixer l’horaire" title="Confirmer le rendez-vous" className="btn btn-primary btn-xs">{(close) => <AppointmentForm a={{ ...a, status: "confirme" }} clients={clients} soins={soins} onDone={close} submit="Confirmer" />}</Modal>}
+        {a.status === "demande" && <Modal label={a.starts_at ? "Confirmer" : "Fixer l’horaire"} title="Confirmer le rendez-vous" className="btn btn-primary btn-xs">{(close) => <AppointmentForm a={{ ...a, status: "confirme" }} clients={clients} soins={soins} onDone={close} submit="Confirmer" />}</Modal>}
         {a.status === "confirme" && !past && c && <Modal label="Prévenir" title={`Message à ${name}`} className="btn btn-primary btn-xs">{(close) => <Notify a={a} c={c} s={settings} canMail={canMail} close={close} />}</Modal>}
         {a.status === "confirme" && past && <><button type="button" className="btn btn-xs" onClick={() => set("honore")}>Elle est venue</button><button type="button" className="btn btn-xs" onClick={() => set("absent")}>Absente</button></>}
         {a.status === "honore" && <Link href={`/admin/comptabilite?facturer=${a.id}`} className="btn btn-xs">Facturer</Link>}

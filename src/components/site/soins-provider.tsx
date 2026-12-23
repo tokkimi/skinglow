@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { saveLists } from "@/app/(site)/mon-espace/actions";
 import type { SoinPublic } from "@/lib/settings";
 import { BookLink } from "./book-link";
-import { BookingDialog } from "./booking";
+import { BookingDialog, readAgenda } from "./booking";
 import { Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
@@ -54,6 +54,7 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
   const wish = (x: string) => change({ ...now.current, wishlist: flip(now.current.wishlist, x) });
   const basket = (x: string) => { if (now.current.cart.includes(x) || now.current.cart.length < MAX_CART) change({ ...now.current, cart: flip(now.current.cart, x) }); };
   const clear = () => change({ ...now.current, cart: [] });
+  useEffect(() => { const t = setTimeout(() => void readAgenda().catch(() => {}), 1200); return () => clearTimeout(t); }, []);
   const reserve = (ids: string[]) => { setId(null); setBooking(ids); };
   const booked = (ids: string[]) => change({ wishlist: now.current.wishlist.filter((x) => !ids.includes(x)), cart: now.current.cart.filter((x) => !ids.includes(x)) });
   const forget = () => put({ wishlist: [], cart: [] });

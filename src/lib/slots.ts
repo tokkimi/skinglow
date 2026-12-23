@@ -7,7 +7,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${St
 
 export type Day = { day: string; slots: string[] };
 
-/** Créneaux libres par jour. Sans horaires réglés, `slots` est vide et on demande un moment de la journée. */
+/** Créneaux libres par jour. Une journée sans horaire est fermée. */
 export function openDays(hours: Hours, step: number, duration: number, busy: { starts_at: string | null; duration: number }[], now = new Date()): Day[] {
   const taken = busy.filter((b) => b.starts_at).map((b) => ({ day: dayOf(b.starts_at!), from: min(timeOf(b.starts_at!)), to: min(timeOf(b.starts_at!)) + b.duration }));
   const start = today();
@@ -20,4 +20,6 @@ export function openDays(hours: Hours, step: number, duration: number, busy: { s
     return { day, slots };
   });
 }
+/** En attendant les vrais horaires du cabinet : du lundi au samedi, et chaque demande reste à confirmer. */
+export const PROVISOIRES: Hours = [...Array(6).fill({ from: "09:00", to: "18:00" }), null];
 export const hasHours = (h: Hours) => h.some(Boolean);
