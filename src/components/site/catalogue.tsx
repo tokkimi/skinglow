@@ -40,11 +40,11 @@ export function Catalogue() {
           <select aria-label="Trier les soins" className="field field-tri" value={tri} onChange={(e) => setTri(e.target.value)}><option value="">Trier</option><option value="nom">Nom, A à Z</option>{priced && <><option value="prix+">Prix croissant</option><option value="prix-">Prix décroissant</option></>}</select>
         </div>
       </div>
-      <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-8 lg:grid-cols-4 lg:gap-10">
         {list.map((s) => (
           <li key={s.id} className="relative">
             <SoinLink id={s.id} className="up group flex h-full flex-col p-2 !rounded-[1.35rem]">
-              <span className="block aspect-[4/5] overflow-hidden rounded-[1rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 1280px) 15rem, (min-width: 1024px) 24vw, (min-width: 640px) 32vw, 48vw" className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" /></span>
+              <span className="block aspect-square overflow-hidden rounded-[1rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 1280px) 15rem, (min-width: 1024px) 24vw, (min-width: 640px) 32vw, 48vw" className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" /></span>
               <span className="flex grow flex-col px-2 pb-3 pt-3.5">
                 <span className="t3">{s.nom}</span>
                 <span className="small mt-1 line-clamp-2">{s.court}</span>

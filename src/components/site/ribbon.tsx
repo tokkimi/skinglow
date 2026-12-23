@@ -64,8 +64,8 @@ export function Ribbon() {
         {[0, 1, 2].flatMap((k) => soins.map((s) => (
           <li key={`${k}-${s.id}`} aria-hidden={k !== 1 || undefined}>
             <SoinLink id={s.id} tabIndex={k !== 1 ? -1 : undefined} className="up block p-2.5">
-              <span className="block aspect-[4/5] overflow-hidden rounded-[1.3rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 60vw" className="h-full w-full scale-[1.1]" /></span>
-              <span className="grid h-[4.25rem] place-items-center px-2 text-center font-title text-[1rem] leading-tight">{s.nom}</span>
+              <span className="block aspect-square overflow-hidden rounded-[1.3rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw" className="h-full w-full scale-[1.1]" /></span>
+              <span className="grid h-16 place-items-center px-2 text-center font-title text-[1rem] leading-tight">{s.nom}</span>
             </SoinLink>
           </li>
         )))}

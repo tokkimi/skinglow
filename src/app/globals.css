@@ -18,11 +18,11 @@
   --dark: rgba(133, 118, 101, 0.2);
   --darker: rgba(133, 118, 101, 0.3);
   /* Les trois volumes du site : posé, pressé, flottant. */
-  --up: 10px 12px 28px var(--dark), -9px -9px 22px #fff;
-  --up-sm: 5px 6px 14px var(--dark), -5px -5px 12px #fff;
-  --in: inset 5px 5px 12px var(--dark), inset -5px -5px 12px #fff;
-  --in-sm: inset 3px 3px 7px var(--dark), inset -3px -3px 7px #fff;
-  --float: 0 18px 50px rgba(92, 76, 60, 0.18), -9px -9px 22px #fff;
+  --up: 0 2px 5px rgba(104, 86, 68, 0.1), 9px 14px 30px rgba(104, 86, 68, 0.2);
+  --up-sm: 0 1px 3px rgba(104, 86, 68, 0.12), 4px 7px 15px rgba(104, 86, 68, 0.18);
+  --in: inset 5px 6px 14px rgba(104, 86, 68, 0.2);
+  --in-sm: inset 3px 4px 8px rgba(104, 86, 68, 0.2);
+  --float: 0 4px 10px rgba(92, 76, 60, 0.1), 0 20px 50px rgba(92, 76, 60, 0.24);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
@@ -76,12 +76,10 @@ button:disabled { cursor: default; }
   .card { background: var(--bg); box-shadow: var(--up); border-radius: 1.75rem; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 2.875rem; padding: 0.5rem 1.75rem; border-radius: 99rem; background: var(--bg); color: var(--ink); box-shadow: var(--up-sm); font-weight: 400; font-size: 0.8125rem; line-height: 1.2; text-align: center; transition: box-shadow 0.25s var(--ease), background-color 0.25s; }
-  .btn:hover { box-shadow: 7px 9px 20px var(--darker), -6px -6px 14px #fff; }
+  .btn:hover { box-shadow: 0 2px 5px rgba(104, 86, 68, 0.12), 7px 12px 26px rgba(104, 86, 68, 0.26); }
   .btn:active { box-shadow: var(--in-sm); }
   .btn:disabled { opacity: 0.45; box-shadow: none; }
-  .btn-primary { background: var(--ink); color: #fff; box-shadow: 6px 10px 22px rgba(60, 46, 34, 0.28), -5px -5px 12px #fff; }
-  .btn-primary:hover { background: var(--cocoa); }
-  .btn-primary:active { box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5); }
+  .btn-primary { color: var(--cocoa); font-weight: 500; }
   .btn-sm { min-height: 2.625rem; padding-inline: 1.15rem; }
   .btn-xs { min-height: 2.375rem; padding-inline: 0.95rem; }
   .link { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
@@ -124,41 +122,30 @@ button:disabled { cursor: default; }
 .ribbon { display: flex; overflow-x: auto; scrollbar-width: none; padding-block: 2rem 2.75rem; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; }
 .ribbon::-webkit-scrollbar { display: none; }
 .ribbon:active { cursor: grabbing; }
-.ribbon > li { flex: 0 0 clamp(9.25rem, 42vw, 14.5rem); margin-right: clamp(1rem, 1.9vw, 1.75rem); }
+.ribbon > li { flex: 0 0 calc(50vw - 2rem); margin-right: 1.75rem; }
+@media (min-width: 48rem) { .ribbon > li { flex-basis: calc(33.4vw - 2.5rem); margin-right: 2.5rem; } }
+@media (min-width: 64rem) { .ribbon > li { flex-basis: calc(25vw - 3.25rem); margin-right: 3.25rem; } }
 .photo { filter: saturate(0.86) sepia(0.06); }
 
-/* Bandeaux : la photo se fond dans la couleur de son propre décor. */
 .photo-nette { filter: none; }
-.hero, .band { position: relative; overflow: clip; }
-.hero { background: linear-gradient(100deg, #f6f1eb 26%, #eae1d8 52%, #e2d8ce); }
-.band-glass { background: linear-gradient(90deg, #d6c9bb, #e7ded3 50%, #e5dbd1); }
-.band-scan { background: linear-gradient(90deg, #e1d7cd, #d7cabd 50%, #c9b8a6); }
-.hero .photo, .band .photo { display: block; width: 100%; object-fit: cover; }
-@media (max-width: 63.99rem) {
-  .hero .photo { height: min(56svh, 118vw); -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
-  .hero { background: linear-gradient(#e6dcd2, #f7f6f4 74%); }
-  .band .photo { aspect-ratio: 5 / 4; height: auto; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
-}
-@media (min-width: 64rem) {
-  .hero, .band { display: grid; align-items: center; }
-  .hero { height: min(43vw, calc(100svh - 4.75rem), 46rem); }
-  .band { height: min(29vw, 29rem); }
-  .hero .photo, .band .photo { position: absolute; top: 0; height: 100%; width: auto; }
-  .hero .photo { right: 0; aspect-ratio: 594 / 382; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%); mask-image: linear-gradient(90deg, transparent, #000 16%); }
-  .band-glass .photo { left: 0; aspect-ratio: 517 / 214; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent); }
-  .band-scan .photo { right: 0; aspect-ratio: 481 / 220; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%); mask-image: linear-gradient(90deg, transparent, #000 14%); }
-}
 /* Photos d'ambiance : décor seulement, ni clic, ni sélection, ni enregistrement. */
 .decor { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-/* Le petit point des étapes : deux rebonds, puis il se repose. */
-.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--cocoa); box-shadow: 0 0 0 5px #f7f6f4, 3px 6px 12px 3px var(--darker); animation: hop 4.8s 1.2s infinite; }
-button:hover > span > .dot { animation-play-state: paused; }
-@keyframes hop { 0%, 74%, 100% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 80% { transform: translateY(-11px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 86% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 90% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 94% { transform: scale(1.12, 0.88); } }
-/* Skin Scanner. */
-.scan-card { position: absolute; left: 1rem; bottom: 1rem; width: 12.5rem; padding: 1.1em 1.2em; border-radius: 1.2em; color: #fff; font-size: 0.84rem; line-height: 1.4; border: 1px solid rgba(255, 255, 255, 0.65); background: rgba(150, 98, 78, 0.42); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-.scan-line { position: absolute; left: 0; right: 0; top: 0; height: 26%; background: linear-gradient(transparent, rgba(255, 255, 255, 0.34)); border-bottom: 1px solid rgba(255, 255, 255, 0.9); animation: scan 6s ease-in-out infinite alternate; }
-@keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(385%); } }
-
+/* Les boules des étapes : volume, rebond, et une ombre qui suit la hauteur. */
+.ball-box { position: relative; display: block; width: 3rem; height: 3.4rem; }
+.ball { position: absolute; left: 50%; bottom: 0.45rem; width: 1.35rem; height: 1.35rem; margin-left: -0.675rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #b98a6b 0%, #7d4c2f 30%, #4a2611 66%, #2c1408 100%); transform-origin: 50% 100%; animation: hop 3.4s infinite; }
+.ball-shadow { position: absolute; left: 50%; bottom: 0.18rem; width: 1.3rem; height: 0.36rem; margin-left: -0.65rem; border-radius: 50%; background: rgba(60, 34, 18, 0.42); filter: blur(2px); animation: hop-shadow 3.4s infinite; }
+button:hover > .ball-box > * { animation-duration: 1.7s; }
+@keyframes hop {
+  0%, 52%, 100% { transform: none; }
+  6% { transform: scale(1.07, 0.92); animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  19% { transform: translateY(-1.45rem) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35); }
+  31% { transform: scale(1.06, 0.93); animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  40% { transform: translateY(-0.55rem); animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35); }
+  47% { transform: scale(1.03, 0.97); }
+}
+@keyframes hop-shadow { 0%, 6%, 31%, 47%, 100% { transform: none; opacity: 1; } 19% { transform: scale(0.5); opacity: 0.35; } 40% { transform: scale(0.76); opacity: 0.65; } }
+.bulle-icone { animation: fiche 0.35s var(--ease) both; }
+.bulle-icone:nth-last-child(2) { animation-delay: 0.05s; } .bulle-icone:nth-last-child(3) { animation-delay: 0.1s; } .bulle-icone:nth-last-child(4) { animation-delay: 0.15s; }
 /* Fiche d'un soin. */
 .fiche[open] { animation: fiche 0.45s var(--ease); }
 .fiche::backdrop { background: rgba(43, 33, 26, 0.42); backdrop-filter: blur(6px); animation: voile 0.35s ease; }

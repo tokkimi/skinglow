@@ -1,93 +1,38 @@
 "use client";
+import { useEffect, useRef } from "react";
+import type { FaceLandmarkPoint } from "@/lib/face-mesh/faceMesh.types";
 
-import { cn } from "@/lib/cn";
+type Pair = { start: number; end: number };
 
-type FaceGuideOverlayProps = {
-  compact?: boolean;
-  active?: boolean;
-  className?: string;
-};
-
-export function FaceGuideOverlay({ compact = false, active = false, className }: FaceGuideOverlayProps) {
+/** Guide de cadrage : un ovale très fin, puis un voile de lignes blanches qui épouse le visage. */
+export function FaceGuideOverlay({ landmarks, video, progress }: { landmarks: FaceLandmarkPoint[] | null; video: React.RefObject<HTMLVideoElement | null>; progress: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const lines = useRef<{ voile: Pair[]; contour: Pair[] } | null>(null);
+  useEffect(() => { void import("@mediapipe/tasks-vision").then(({ FaceLandmarker: F }) => { lines.current = { voile: F.FACE_LANDMARKS_TESSELATION, contour: F.FACE_LANDMARKS_FACE_OVAL }; }).catch(() => {}); }, []);
+  useEffect(() => {
+    const c = ref.current, v = video.current, g = c?.getContext("2d");
+    if (!c || !v || !g) return;
+    const w = c.clientWidth, h = c.clientHeight, r = Math.min(3, devicePixelRatio || 1);
+    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+    g.setTransform(r, 0, 0, r, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (!landmarks || !lines.current || !v.videoWidth) return;
+    const k = Math.max(w / v.videoWidth, h / v.videoHeight), dx = (w - v.videoWidth * k) / 2, dy = (h - v.videoHeight * k) / 2;
+    const x = (p: FaceLandmarkPoint) => w - (p.x * v.videoWidth * k + dx), y = (p: FaceLandmarkPoint) => p.y * v.videoHeight * k + dy;
+    const draw = (l: Pair[], width: number, alpha: number) => {
+      g.beginPath();
+      for (const { start, end } of l) { const a = landmarks[start], b = landmarks[end]; if (a && b) { g.moveTo(x(a), y(a)); g.lineTo(x(b), y(b)); } }
+      g.lineWidth = width; g.strokeStyle = `rgba(255,255,255,${alpha})`; g.stroke();
+    };
+    draw(lines.current.voile, 0.35, 0.3 + progress * 0.2);
+    draw(lines.current.contour, 0.8, 0.75);
+  }, [landmarks, progress, video]);
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 360 520"
-      className={cn(
-        "pointer-events-none absolute inset-0 size-full text-white",
-        active ? "opacity-90" : "opacity-68",
-        compact && "opacity-50",
-        className
-      )}
-      fill="none"
-    >
-      <defs>
-        <filter id="face-guide-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="0.325" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      <g
-        filter="url(#face-guide-glow)"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      >
-        <path
-          d="M180 50C251 52 296 106 302 191C308 289 268 398 180 457C92 398 52 289 58 191C64 106 109 52 180 50Z"
-          strokeWidth="0.5"
-          strokeDasharray="4 7"
-          opacity="0.72"
-        />
-        <path d="M180 76V446" strokeWidth="0.35" opacity="0.44" />
-        <path d="M102 164C128 145 158 145 180 162C202 145 232 145 258 164" strokeWidth="0.325" opacity="0.28" />
-        <path d="M95 188C119 170 151 171 172 188" strokeWidth="0.44" opacity="0.62" />
-        <path d="M188 188C209 171 241 170 265 188" strokeWidth="0.44" opacity="0.62" />
-        <path d="M111 207C133 218 154 218 172 204" strokeWidth="0.31" opacity="0.4" />
-        <path d="M188 204C206 218 227 218 249 207" strokeWidth="0.31" opacity="0.4" />
-        <path d="M180 171C168 218 161 253 166 285C169 305 176 318 180 318C184 318 191 305 194 285C199 253 192 218 180 171Z" strokeWidth="0.375" opacity="0.42" />
-        <path d="M146 292C164 303 196 303 214 292" strokeWidth="0.31" opacity="0.38" />
-        <path d="M136 348C158 332 202 332 224 348" strokeWidth="0.41" opacity="0.56" />
-        <path d="M143 362C166 375 194 375 217 362" strokeWidth="0.31" opacity="0.4" />
-        <path d="M112 247C94 284 99 338 132 381" strokeWidth="0.31" opacity="0.3" />
-        <path d="M248 247C266 284 261 338 228 381" strokeWidth="0.31" opacity="0.3" />
-        <path d="M84 236C118 249 149 253 180 250C211 253 242 249 276 236" strokeWidth="0.29" opacity="0.26" />
-        <path d="M78 294C113 309 148 316 180 314C212 316 247 309 282 294" strokeWidth="0.29" opacity="0.26" />
-        <path d="M103 398C128 387 155 383 180 386C205 383 232 387 257 398" strokeWidth="0.29" opacity="0.26" />
-        <path d="M122 122H238" strokeWidth="0.275" opacity="0.24" />
-        <path d="M106 145H254" strokeWidth="0.275" opacity="0.24" />
-      </g>
-
-      <g fill="currentColor" opacity={active ? "0.86" : "0.62"}>
-        {[
-          [180, 78],
-          [180, 123],
-          [180, 174],
-          [180, 251],
-          [180, 319],
-          [180, 386],
-          [180, 444],
-          [99, 187],
-          [171, 187],
-          [189, 187],
-          [261, 187],
-          [164, 283],
-          [196, 283],
-          [137, 348],
-          [223, 348],
-          [113, 250],
-          [247, 250],
-          [129, 379],
-          [231, 379],
-        ].map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={compact ? 0.525 : 0.675} />
-        ))}
-      </g>
-    </svg>
+    <>
+      <svg aria-hidden="true" viewBox="0 0 300 400" fill="none" className={`pointer-events-none absolute left-1/2 top-[44%] h-[62%] max-w-[86%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 ${landmarks ? "opacity-0" : "opacity-90"}`}>
+        <ellipse cx="150" cy="200" rx="139" ry="190" stroke="#fff" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+    </>
   );
 }

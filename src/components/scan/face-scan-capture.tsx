@@ -211,7 +211,7 @@ export function FaceScanCapture({ labels, onCapture, onFallbackUpload }: FaceSca
           </div>
         )}
         {status === "ready" && (
-          <FaceGuideOverlay active={progress >= 0.2 || !meshAvailable} />
+          <FaceGuideOverlay landmarks={landmarks} video={videoRef} progress={progress} />
         )}
         <div className="absolute inset-x-5 top-4 h-1 rounded-full bg-white/18">
           <span

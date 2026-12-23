@@ -6,6 +6,7 @@ import * as React from "react";
 import { FaceMeshOverlay } from "./scan/face-mesh-overlay";
 import { FaceScanCapture } from "./scan/face-scan-capture";
 import { FaceScanMarkerOverlay } from "./scan/face-scan-marker-overlay";
+import { Check, ShieldCheck } from "lucide-react";
 import { CameraIcon } from "./site/icons";
 import { Photo } from "./site/photo";
 import { SkinScoreRing } from "./scan/skin-score";
@@ -40,7 +41,7 @@ async function locate(url: string) {
   try { return { landmarks: (f.detect(i).faceLandmarks?.[0] ?? []) as FaceLandmarkPoint[], size: { width: i.naturalWidth, height: i.naturalHeight } }; } finally { f.close(); }
 }
 
-export function SkinScanner({ visible, aside }: { visible: string[]; aside: React.ReactNode }) {
+export function SkinScanner({ visible }: { visible: string[] }) {
   const [phase, setPhase] = React.useState<Phase>("accueil");
   const [consent, setConsent] = React.useState(false);
   const [step, setStep] = React.useState(0);
@@ -88,14 +89,23 @@ export function SkinScanner({ visible, aside }: { visible: string[]; aside: Reac
 
   if (phase === "accueil")
     return (
-      <section ref={top} className="wrap grid items-center gap-10 pb-20 pt-6 lg:grid-cols-2 lg:gap-20 lg:py-14">
-        <div className="mx-auto w-full max-w-[27rem]">{aside}</div>
-        <div className="text-center">
-          <h1 className="t1">Skin Scanner</h1>
-          <button type="button" aria-label="Prendre une photo" disabled={!consent} onClick={() => setPhase("camera")} className="up mx-auto mt-8 grid size-28 place-items-center !rounded-full transition-opacity disabled:opacity-45"><span className="in grid size-20 place-items-center !rounded-full text-cocoa"><CameraIcon /></span></button>
-          <label className="mx-auto mt-7 flex w-fit items-center gap-2.5"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-[1.1rem] shrink-0 accent-[var(--cocoa)]" />J’accepte l’analyse de ma photo</label>
-          <p className="small mt-1.5">Jamais enregistrée. <Link href="/confidentialite" className="link">En savoir plus</Link></p>
-          <button type="button" className="link mt-6 text-[0.8125rem] disabled:opacity-45" disabled={!consent} onClick={() => file.current?.click()}>Importer une photo</button>
+      <section ref={top} className="wrap pb-20 pt-10 lg:pb-28 lg:pt-16">
+        <div className="mx-auto max-w-[36rem] text-center"><h1 className="t1">Skin Scanner</h1><p className="lead mx-auto mt-4">Une photo suffit. Le scanner observe treize points de votre peau et vous montre les soins qui y répondent.</p></div>
+        <div className="up mx-auto mt-10 flex max-w-[35rem] flex-col items-center gap-6 p-6 sm:p-9">
+          <ShieldCheck className="size-8 text-cocoa" strokeWidth={1.1} />
+          <div className="text-center"><h2 className="t2 !text-[1.5rem]">Votre consentement</h2><p className="mt-2 text-ink-soft">{t.subtitle}</p></div>
+          <ul className="w-full space-y-3 text-ink-soft">
+            {[
+              "Votre caméra sert à prendre une seule photo, après votre confirmation.",
+              "Votre photo est transmise au prestataire d’analyse le temps de la lecture. Le site ne l’enregistre jamais, ni sur disque, ni en base de données.",
+              "Vos résultats restent sur votre écran. Le cabinet ne les reçoit que si vous les joignez à une demande de rendez-vous.",
+              "Le résultat est une estimation cosmétique à partir d’une photo, pas un diagnostic.",
+            ].map((x) => <li key={x} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-cocoa" strokeWidth={1.6} />{x}</li>)}
+          </ul>
+          <label className="in flex w-full cursor-pointer items-start gap-3 p-4"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-[1.1rem] shrink-0 accent-[var(--cocoa)]" />J’accepte l’analyse de ma photo.</label>
+          <button type="button" disabled={!consent} onClick={() => setPhase("camera")} className="btn btn-primary w-full"><CameraIcon />Ouvrir la caméra</button>
+          <button type="button" className="link disabled:opacity-45" disabled={!consent} onClick={() => file.current?.click()}>Importer une photo</button>
+          <p className="small text-center"><Link href="/confidentialite" className="link">Politique de confidentialité</Link></p>
           {input}
         </div>
       </section>

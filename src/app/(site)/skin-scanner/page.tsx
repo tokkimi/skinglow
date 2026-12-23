@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ScanVisual } from "@/components/site/scan-visual";
 import { SkinScanner } from "@/components/skin-scanner";
 import { publicData } from "@/lib/settings";
 
@@ -8,5 +7,5 @@ export const metadata: Metadata = { title: "Skin Scanner", description: "Analyse
 
 export default async function ScannerPage() {
   const { soins } = await publicData();
-  return <SkinScanner visible={soins.map((s) => s.id)} aside={<ScanVisual />} />;
+  return <SkinScanner visible={soins.map((s) => s.id)} />;
 }

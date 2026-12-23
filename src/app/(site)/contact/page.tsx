@@ -32,7 +32,7 @@ export default async function Contact() {
       </div>
       <div className="up self-start p-3 lg:sticky lg:top-28">
         <CabinetMap lat={s.lat} lng={s.lng} exact={Boolean(s.street)} />
-        <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address(s)}, Suisse`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm mt-3 w-full !shadow-none">Ouvrir l’itinéraire</a>
+        <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address(s)}, Suisse`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-sm mt-3 w-full">Ouvrir l’itinéraire</a>
       </div>
     </section>
   );

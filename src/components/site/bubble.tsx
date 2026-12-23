@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Calendar, Instagram, Phone, Whatsapp } from "./icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -34,23 +35,22 @@ export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel
   }, [open]);
 
   if (!pos) return null;
-  const right = pos.x > innerWidth / 2, low = pos.y > innerHeight / 2;
-  const item = "flex min-h-12 items-center justify-between gap-6 border-b border-line py-2 last:border-0 hover:text-cocoa";
+  const low = pos.y > innerHeight / 2;
+  const item = "bulle-icone grid size-12 place-items-center rounded-full bg-bg text-ink shadow-[var(--up-sm)] hover:text-cocoa";
   return (
     <div ref={root} className="no-print fixed left-0 top-0 z-40" style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transition: drag ? "none" : "transform .45s var(--ease)" }}>
       {open && (
-        <div id="bulle" className="absolute w-72 rounded-[1.5rem] bg-bg p-6" style={{ boxShadow: "var(--float)", [right ? "right" : "left"]: 0, [low ? "bottom" : "top"]: SIZE + 16 }}>
-          <p className="t3 mb-2">Une question ?</p>
-          <a className={item} href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <a className={item} href={tel}>Appeler <span className="small tabular-nums">{phone.replace("+41 ", "0")}</span></a>
-          <a className={item} href={instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
-          <Link className={item} href="/rendez-vous">Prendre rendez-vous</Link>
+        <div id="bulle" className={`absolute flex w-full flex-col items-center gap-3 ${low ? "bottom-full pb-4" : "top-full pt-4"}`}>
+          <a className={item} href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram /></a>
+          <a className={item} href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Whatsapp /></a>
+          <a className={item} href={tel} aria-label={`Appeler le ${phone}`}><Phone /></a>
+          <Link className={item} href="/rendez-vous" aria-label="Prendre rendez-vous"><Calendar /></Link>
         </div>
       )}
       <button
         type="button" aria-expanded={open} aria-controls="bulle" aria-label={open ? "Fermer" : "Nous contacter. Flèches du clavier pour déplacer la bulle."}
         className={`relative grid touch-none place-items-center rounded-full bg-bg text-cocoa select-none ${drag ? "cursor-grabbing" : "cursor-grab"}`}
-        style={{ width: SIZE, height: SIZE, boxShadow: "0 14px 34px rgba(69,34,15,.2), 0 2px 6px rgba(69,34,15,.08), inset 0 1px 0 #fff" }}
+        style={{ width: SIZE, height: SIZE, boxShadow: "var(--up)" }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { px: e.clientX, py: e.clientY, ...pos, moved: false }; }}
         onPointerMove={(e) => {
           const f = from.current; if (!f) return;

@@ -59,7 +59,7 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
       {children}
       {s && <Fiche s={s} close={() => setId(null)} />}
       {ready && lists.cart.length > 0 && !/^\/(mon-espace|rendez-vous)/.test(path) && (
-        <Link href="/mon-espace?vue=panier" className="no-print fixed bottom-[1.375rem] left-[1.125rem] z-30 flex h-[3.625rem] items-center gap-3 rounded-full bg-bg pl-5 pr-6 text-[0.8125rem] font-medium" style={{ boxShadow: "0 14px 34px rgba(69,34,15,.2), inset 0 1px 0 #fff" }}>
+        <Link href="/mon-espace?vue=panier" className="no-print fixed bottom-[1.375rem] left-[1.125rem] z-30 flex h-[3.625rem] items-center gap-3 rounded-full bg-bg pl-5 pr-6 text-[0.8125rem] font-medium" style={{ boxShadow: "0 14px 34px rgba(69,34,15,.2)" }}>
           <Bag />{lists.cart.length} soin{lists.cart.length > 1 ? "s" : ""}
         </Link>
       )}
@@ -86,7 +86,7 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
           <h2 id="fiche-titre" className="t2 sm:pr-10">{s.nom}</h2>
           <p className="mt-3 text-ink-soft">{s.texte}</p>
           <Price s={s} className="mt-3" />
-          <div className="mt-5"><Steps etapes={s.etapes} /></div>
+          <div className="mt-5"><Steps etapes={s.etapes} soin={s.id} /></div>
           <dl className="mt-6 border-t border-line ">
             {[["Pour quelles peaux", s.pour], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}
           </dl>

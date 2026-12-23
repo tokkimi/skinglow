@@ -3,6 +3,7 @@ import { CameraLink } from "@/components/site/camera-link";
 import { Photo } from "@/components/site/photo";
 import { Ribbon } from "@/components/site/ribbon";
 import { Steps } from "@/components/site/steps";
+import { AMBIANCE, GLASS, HERO, SCANNER } from "@/content/photos";
 import { publicData } from "@/lib/settings";
 
 export const revalidate = 600;
@@ -12,41 +13,54 @@ export default async function Home() {
   const star = soins.find((s) => s.id === "korean-glass-skin");
   return (
     <>
-      <section className="hero">
-        <Photo src="/accueil/portrait.webp" pos="42% 30%" alt="Femme au visage détendu, peau lumineuse" sizes="(min-width: 1024px) 70vw, 170vw" eager className="photo-nette" />
-        <div className="relative z-[1] mx-auto w-full max-w-[96rem] px-6 pb-4 max-lg:-mt-3 max-lg:text-center lg:px-20 lg:pb-0">
-          <h1 className="t1 max-w-[25rem] max-lg:mx-auto">Votre peau, au meilleur de sa lumière.</h1>
-          <Link href="/soins" className="btn btn-primary mt-6 w-fit !shadow-none">Découvrir les soins</Link>
+      <section className="relative isolate overflow-clip">
+        <Photo src={HERO} sizes="100vw" eager className="photo-nette absolute inset-0 -z-10 h-full w-full" />
+        <div className="mx-auto flex min-h-[25rem] max-w-[96rem] flex-col items-center justify-center px-6 py-20 text-center lg:min-h-[33rem]">
+          <h1 className="t1 max-w-[30rem]">Votre peau, au meilleur de sa lumière.</h1>
+          <p className="mt-4 text-ink-soft">Soins du visage en cabinet privé, à Chêne-Bourg.</p>
+          <Link href="/soins" className="btn mt-8">Découvrir les soins</Link>
         </div>
       </section>
 
-      <section className="section overflow-clip !pb-14 lg:!pb-20">
-        <h2 className="t2 text-center">Les soins</h2>
-        <div className="mt-3"><Ribbon /></div>
-      </section>
-
-      <div className="grid gap-2.5">
-        {star && (
-          <section className="band band-glass">
-            <Photo src="/accueil/glass-skin.webp" pos="58% 40%" alt="Peau lisse et lumineuse, effet peau de verre" sizes="(min-width: 1024px) 70vw, 200vw" className="photo-nette" />
-            <div className="relative z-[1] px-6 pb-12 text-center lg:ml-[62%] lg:max-w-[27rem] lg:p-0">
+      {star && (
+        <section className="wrap pt-14 lg:pt-20">
+          <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:p-4">
+            <Photo src={GLASS} pos="50% 38%" alt="Peau nue, lisse et lumineuse" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:aspect-[5/4.6]" />
+            <div className="px-4 pb-8 text-center lg:px-0 lg:pb-0 lg:pr-12">
               <h2 className="t1">Korean Glass Skin</h2>
-              <div className="mx-auto mt-5 max-w-[28rem]"><Steps etapes={star.etapes} /></div>
-              <Link href={`/rendez-vous?soins=${star.id}`} className="btn btn-primary mt-7 !shadow-none">Réserver ce soin</Link>
+              <p className="lead mx-auto mt-4">{star.principe}</p>
+              <div className="mt-6 flex justify-center"><Steps etapes={star.etapes} soin={star.id} /></div>
+              <Link href={`/rendez-vous?soins=${star.id}`} className="btn mt-7">Réserver ce soin</Link>
             </div>
-          </section>
-        )}
-        <section className="band band-scan">
-          <Photo src="/accueil/scanner.webp" pos="52% 50%" alt="Visage analysé par le Skin Scanner" sizes="(min-width: 1024px) 65vw, 180vw" className="photo-nette" />
-          <div className="relative z-[1] mx-auto w-full max-w-[96rem] px-6 pb-12 max-lg:text-center lg:px-20 lg:pb-0">
-            <h2 className="t1">Skin Scanner</h2>
-            <CameraLink className="mt-6 max-lg:mx-auto" />
           </div>
         </section>
-        <div aria-hidden="true" className="decor grid grid-cols-3 gap-1.5 lg:gap-2.5">
-          {["peau", "appareil", "cabine"].map((n) => <Photo key={n} src={`/accueil/${n}.webp`} sizes="(min-width: 1024px) 34vw, 60vw" className="photo-nette aspect-[4/5] w-full sm:aspect-[5/3]" />)}
+      )}
+
+      <section className="overflow-clip pb-6 pt-16 lg:pt-24">
+        <h2 className="t2 text-center">Les soins</h2>
+        <p className="mx-auto mt-2 max-w-[24rem] px-6 text-center text-ink-soft">Touchez un soin pour le découvrir.</p>
+        <div className="mt-2"><Ribbon /></div>
+      </section>
+
+      <section className="wrap py-14 lg:py-20">
+        <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:p-4">
+          <Photo src={SCANNER} pos="50% 42%" alt="Visage de face, prêt pour l’analyse" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:order-2 lg:aspect-[5/4.6]" />
+          <div className="px-4 pb-8 text-center lg:pb-0 lg:pl-12">
+            <h2 className="t1">Skin Scanner</h2>
+            <p className="lead mx-auto mt-4">Une photo, treize points observés : pores, éclat, taches, hydratation, ridules. Vous voyez où en est votre peau et quels soins lui répondent.</p>
+            <CameraLink className="mx-auto mt-7" />
+          </div>
         </div>
-      </div>
+      </section>
+
+      <section className="grid gap-y-10 pb-6 sm:grid-cols-3 sm:gap-x-3">
+        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "50% 60%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
+          <figure key={k} className="text-center">
+            <div className="decor"><Photo src={AMBIANCE[k]} pos={pos} sizes="(min-width: 640px) 34vw, 100vw" className="photo-nette aspect-[3/2] w-full" /></div>
+            <figcaption className="mx-auto max-w-[20rem] px-5 pt-5"><h3 className="t3">{t}</h3><p className="mt-1 text-ink-soft">{d}</p></figcaption>
+          </figure>
+        ))}
+      </section>
     </>
   );
 }

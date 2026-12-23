@@ -52,7 +52,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
       </section>
       <section className="section wrap">
         <h2 className="t2 text-center">Le soin en {s.etapes.length} étapes</h2>
-        <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} /></div>
+        <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} soin={s.id} /></div>
         <dl className="mt-14 grid gap-x-14 border-t border-line md:grid-cols-3">
           {[["Rythme conseillé", s.rythme], ["Après le soin", s.apres], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-line pt-6 max-md:border-b max-md:pb-6"><dt className="font-medium">{t}</dt><dd className="mt-1.5 text-ink-soft">{d}</dd></div>)}
         </dl>
