@@ -87,7 +87,7 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
   }, []);
   return (
     <dialog ref={ref} onClose={(e) => e.target === ref.current && close()} onClick={(e) => e.target === ref.current && close()} aria-labelledby="fiche-titre" className="fiche m-auto max-h-[88dvh] w-[min(46rem,calc(100vw-2.25rem))] overflow-hidden rounded-[2rem] bg-bg p-0 text-left text-ink">
-      <button type="button" onClick={close} aria-label="Fermer" autoFocus className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-bg/90 backdrop-blur-sm" style={{ boxShadow: "0 4px 14px rgba(69,34,15,.16)" }}><Close /></button>
+      <button type="button" onClick={close} aria-label="Fermer" autoFocus className="croix absolute right-3 top-3 z-10"><Close /></button>
       <div className="grid max-h-[88dvh] overflow-y-auto overscroll-contain sm:grid-cols-[17rem_1fr]">
         <Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 19rem, 100vw" className="aspect-[16/10] w-full sm:sticky sm:top-0 sm:aspect-auto sm:h-full sm:max-h-[88dvh]" />
         <div className="p-6 sm:p-9">

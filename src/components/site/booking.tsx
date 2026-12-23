@@ -144,7 +144,7 @@ export function BookingDialog({ ids, close }: { ids: string[]; close: () => void
   }, []);
   return (
     <dialog ref={ref} onClose={(e) => e.target === ref.current && close()} onClick={(e) => e.target === ref.current && close()} aria-label="Prendre rendez-vous" className="fiche m-auto w-[min(32rem,calc(100vw-1.5rem))] overflow-hidden rounded-[2rem] bg-bg p-0 text-ink">
-      <button type="button" onClick={close} aria-label="Fermer" className="ml-auto mr-2.5 mt-2 grid size-11 place-items-center rounded-full"><Close /></button>
+      <button type="button" onClick={close} aria-label="Fermer" className="croix ml-auto mr-2.5 mt-2"><Close /></button>
       <div data-start tabIndex={-1} className="max-h-[calc(92dvh-3.5rem)] overflow-y-auto overscroll-contain outline-none"><Booking initial={ids} onClose={close} /></div>
     </dialog>
   );

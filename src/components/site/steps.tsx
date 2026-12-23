@@ -31,7 +31,7 @@ export function Steps({ etapes, soin }: { etapes: Etape[]; soin: string }) {
       <dialog ref={ref} onClose={(ev) => { ev.stopPropagation(); setAt(null); }} onClick={(ev) => ev.target === ref.current && ref.current?.close()} aria-labelledby="etape" className="fiche m-auto max-h-[88dvh] w-[min(25rem,calc(100vw-2.5rem))] overflow-y-auto rounded-[1.8rem] bg-bg p-0 text-center text-ink">
         {e && (
           <div className="relative px-7 pb-8 pt-9 sm:px-9">
-            <button type="button" aria-label="Fermer" onClick={() => ref.current?.close()} className="absolute right-3 top-3 grid size-11 place-items-center rounded-full outline-none focus-visible:bg-bg-soft"><Close /></button>
+            <button type="button" aria-label="Fermer" onClick={() => ref.current?.close()} className="croix absolute right-3 top-3"><Close /></button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="Skin Glow Geneva" width={1246} height={836} className="mx-auto h-auto w-32" />
             <h3 id="etape" className="t2 mt-6 !text-[1.5rem]">{e.titre}</h3>
