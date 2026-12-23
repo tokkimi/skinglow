@@ -46,7 +46,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         <h1 className="t2">Tableau de bord</h1>
         <div className="grid grid-cols-3 gap-3">{[7, 30, 90].map((n) => <Link key={n} href={`/admin?jours=${n}`} aria-current={n === days ? "page" : undefined} className="pick h-11 w-[5.5rem] text-[0.8125rem]">{n} jours</Link>)}</div>
       </div>
-      {fresh.length > 0 && <section className="up mt-8 p-6" role="status"><div className="flex items-center justify-between gap-4"><h2 className="t3">{fresh.length > 1 ? `${fresh.length} nouveaux rendez-vous` : "Nouveau rendez-vous"}</h2><SeenButton ids={fresh.map((a) => a.id)} /></div><ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">{fresh.slice(0, 6).map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
+      {fresh.length > 0 && <section className="up mt-8 p-6" role="status"><div className="flex items-center justify-between gap-4"><h2 className="t3">Nouveau</h2><SeenButton ids={fresh.map((a) => a.id)} /></div><ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">{fresh.slice(0, 6).map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
       <dl className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
         {tiles.map(([l, v, d]) => <div key={l} className="up flex flex-col p-5 sm:p-6"><dt className="text-[0.8125rem] text-ink-soft">{l}</dt><dd className="t2 mt-2">{amount(v)}</dd><dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{d}</dd></div>)}
       </dl>

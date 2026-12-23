@@ -1,43 +1,32 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { book } from "@/app/(site)/rendez-vous/actions";
-import { chf, longDay, weekday } from "@/lib/dates";
-import type { Hours } from "@/lib/settings";
-import { openDays } from "@/lib/slots";
-import { Arrow, Close } from "./icons";
+import { chf, longDay } from "@/lib/dates";
+import { Close } from "./icons";
+import { cachedAgenda, heures, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
 import { MAX_CART, useSoins } from "./soins-provider";
 
-type Me = { first_name: string; last_name: string; email: string; phone: string; remind_by: "whatsapp" | "email" };
-type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
-const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
 
-/** L'agenda est lu d'avance, pour s'afficher dès l'ouverture de la pop-up, puis rafraîchi derrière. */
-let last: { data: Agenda; at: number } | null = null, flying: Promise<Agenda> | null = null;
-export function readAgenda(): Promise<Agenda> {
-  return (flying ??= fetch("/api/agenda", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Agenda>; }).then((data) => { last = { data, at: Date.now() }; return data; }).finally(() => { flying = null; }));
-}
-export const heures = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, "0")}` : ""}`);
 
 /** Le rendez-vous en trois écrans : l'agenda, les coordonnées, le merci. */
 export function Booking({ initial, onClose }: { initial: string[]; onClose?: () => void }) {
   const { soins, booked } = useSoins();
-  const [data, setData] = useState<Agenda | null>(() => (last && Date.now() - last.at < 300_000 ? last.data : null));
+  const [data, setData] = useState<Agenda | null>(cachedAgenda);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState(initial.slice(0, MAX_CART));
   const [choose, setChoose] = useState(!initial.length);
   const [step, setStep] = useState<"agenda" | "vous" | "merci">("agenda");
   const [day, setDay] = useState("");
-  const [shown, setShown] = useState("");
   const [time, setTime] = useState("");
   const [by, setBy] = useState<"whatsapp" | "email">("whatsapp");
   const [scan, setScan] = useState("");
   const [withScan, setWithScan] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [token, setToken] = useState("");
   const [pending, go] = useTransition();
   const top = useRef<HTMLDivElement>(null);
-  const hoursRef = useRef<HTMLDivElement>(null);
 
   const load = () => readAgenda().then((d) => { setData(d); setFailed(false); return d; });
   useEffect(() => {
@@ -50,14 +39,6 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   // Chaque soin compte pour sa durée réglée dans l'admin, une heure par défaut.
   const duration = Math.max(30, list.reduce((n, s) => n + (s.duration ?? 60), 0));
   const sure = data?.sure ?? false;
-  const days = useMemo(() => (data ? openDays(data.hours, data.step, duration, data.busy) : []), [data, duration]);
-  const byDay = useMemo(() => new Map(days.map((d) => [d.day, d.slots])), [days]);
-  const months = useMemo(() => [...new Set(days.map((d) => d.day.slice(0, 7)))], [days]);
-  // On ouvre sur le premier mois où il reste de la place.
-  const month = shown || (days.find((d) => d.slots.length)?.day ?? days[0]?.day ?? "2026-01").slice(0, 7), at = months.indexOf(month);
-  const turn = (n: number) => { setShown(months[at + n]); if (day.slice(0, 7) !== months[at + n]) { setDay(""); setTime(""); } };
-  const slots = byDay.get(day) ?? [];
-  const full = days.length > 0 && !days.some((d) => d.slots.length);
   const priced = list.length > 0 && list.every((s) => s.price != null);
   const total = list.reduce((n, s) => n + (s.promo ?? s.price ?? 0), 0);
   const alone = picked.includes("microneedling") && picked.length > 1;
@@ -76,7 +57,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     }
     go(async () => {
       const r = await book({ soins: picked as never, day, time, first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, remind_by: by, message: f.message ?? "", scan: withScan ? scan : "", website: f.website ?? "" }).catch(() => ({ ok: false as const, error: "La demande n’est pas partie. Vérifiez votre connexion et réessayez." }));
-      if (r.ok) { setName(f.first_name.trim()); try { if (r.ref) sessionStorage.setItem("sg-ref", r.ref); } catch {} booked(picked); setStep("merci"); }
+      if (r.ok) { setName(f.first_name.trim()); setToken(r.token); try { if (r.ref) sessionStorage.setItem("sg-ref", r.ref); } catch {} booked(picked); setStep("merci"); }
       else { setError(r.error); if (/créneau/.test(r.error)) { void load().catch(() => {}); setTime(""); setStep("agenda"); } }
     });
   };
@@ -95,6 +76,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
         <p className="t3 mt-6">À très vite !</p>
         <div className="mt-7 grid gap-3">
           <Link href="/mon-espace" onClick={onClose} className="btn">{data?.me ? "Voir mes rendez-vous" : "Créer mon espace"}</Link>
+          {token && !data?.me && <Link href={`/rdv/${token}`} onClick={onClose} className="link mx-auto">Modifier ou annuler</Link>}
           {onClose && <button type="button" onClick={onClose} className="link mx-auto text-muted">Fermer</button>}
         </div>
       </div>
@@ -123,26 +105,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
           {failed && <p className="py-10 text-center" role="alert">L’agenda ne répond pas. <button type="button" className="link" onClick={() => void load().catch(() => setFailed(true))}>Réessayer</button></p>}
           {data && (
             <div className="mt-6">
-              <div className="mb-4 flex items-center justify-between">
-                <button type="button" aria-label="Mois précédent" disabled={at <= 0} onClick={() => turn(-1)} className="pick size-11 !rounded-full"><Arrow back /></button>
-                <h3 className="t3 first-letter:uppercase" aria-live="polite">{MOIS.format(new Date(`${month}-01T12:00Z`))}</h3>
-                <button type="button" aria-label="Mois suivant" disabled={at >= months.length - 1} onClick={() => turn(1)} className="pick size-11 !rounded-full"><Arrow /></button>
-              </div>
-              <div className="grid grid-cols-7 text-center text-[0.75rem] text-muted" aria-hidden="true">{["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((d) => <span key={d} className="pb-2">{d}</span>)}</div>
-              <div className="grid grid-cols-7 gap-y-1">
-                {Array.from({ length: weekday(`${month}-01`) }, (_, i) => <span key={i} />)}
-                {Array.from({ length: new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`).map((d, i) => (
-                  <button key={d} type="button" aria-pressed={day === d} aria-label={longDay(d)} disabled={!byDay.get(d)?.length} onClick={() => { setDay(d); setTime(""); requestAnimationFrame(() => hoursRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); }}
-                    className="mx-auto grid aspect-square w-[88%] max-w-10 place-items-center rounded-full tabular-nums disabled:text-line-strong aria-pressed:text-cocoa aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)] [&:not(:disabled):not([aria-pressed=true])]:shadow-[var(--up-sm)]">{i + 1}</button>
-                ))}
-              </div>
-              {full && <p className="mt-5 text-center">Aucune plage de {heures(duration)} n’est libre d’un seul tenant. Retirez un soin pour voir plus de créneaux.</p>}
-              {day && (
-                <div ref={hoursRef} className="mt-6" aria-live="polite">
-                  <h3 className="t3 text-center first-letter:uppercase">{longDay(day)}</h3>
-                  <div className={`mt-4 grid gap-3 grid-cols-4`}>{slots.map((k) => <button key={k} type="button" aria-pressed={time === k} onClick={() => setTime(k)} className="pick h-11 !rounded-full px-1 text-[0.8125rem] tabular-nums">{k}</button>)}</div>
-                </div>
-              )}
+              <SlotPicker data={data} duration={duration} day={day} time={time} onDay={(x) => { setDay(x); setTime(""); }} onTime={setTime} />
               {error && <p role="alert" className="mt-4 text-center text-danger">{error}</p>}
               <button type="button" disabled={!list.length || !day || !time || alone} onClick={() => { setError(""); setStep("vous"); }} className="btn btn-primary mt-7 w-full">Continuer</button>
             </div>

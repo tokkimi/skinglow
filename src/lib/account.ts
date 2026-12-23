@@ -2,6 +2,8 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
 import { same, sha } from "./auth";
+import type { VisitData } from "./change";
+import { visitData } from "./visit";
 import { db, DEMO, type Account, type Appointment } from "./db";
 
 const COOKIE = "sg_client", HINT = "sg_in", DAYS = 90;
@@ -26,8 +28,8 @@ export async function currentAccount(): Promise<Account | null> {
 }
 export const DEMO_EMAIL = "alba@example.com";
 
-export type MyAppointment = Pick<Appointment, "id" | "soins" | "starts_at" | "preference" | "status" | "duration">;
+export type MyAppointment = VisitData;
 /** Uniquement ses rendez-vous, et sans les notes du cabinet. */
 export async function myAppointments(a: Account): Promise<MyAppointment[]> {
-  return (await db.list<Appointment>("appointments", { account_id: a.id })).map(({ id, soins, starts_at, preference, status, duration }) => ({ id, soins, starts_at, preference, status, duration }));
+  return (await db.list<Appointment>("appointments", { account_id: a.id })).map(visitData);
 }

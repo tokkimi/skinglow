@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { busySlots } from "@/app/(site)/rendez-vous/actions";
+import { busySlots } from "@/lib/agenda";
 import { currentAccount } from "@/lib/account";
 import { DEMO } from "@/lib/db";
 import { address, publicData, whatsapp } from "@/lib/settings";

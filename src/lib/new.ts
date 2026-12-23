@@ -1,3 +1,9 @@
+import { change } from "./change";
 import type { Appointment } from "./db";
-/** Rendez-vous pris en ligne et pas encore vu dans l'admin. */
-export const isNew = (a: Appointment) => a.source !== "admin" && !a.seen_at && a.status === "confirme" && Boolean(a.starts_at) && Date.parse(a.starts_at!) > Date.now();
+/** Ce que la gérante n'a pas encore vu : rendez-vous pris en ligne, déplacé, annulé ou réponse de la cliente. */
+export const isNew = (a: Appointment) => {
+  if (a.seen_at || !a.starts_at || Date.parse(a.starts_at) < Date.now()) return false;
+  const k = change(a)?.kind;
+  if (a.status === "annule") return k === "annule";
+  return a.status === "confirme" && (a.source !== "admin" || (k !== undefined && k !== "propose"));
+};

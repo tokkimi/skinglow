@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { soin } from "@/content/soins";
 import { adminRow, checkPassword, closeSession, hashPassword, openSession, requireAdmin, sha } from "@/lib/auth";
+import { isClear } from "@/lib/agenda";
+import { visitUrl } from "@/lib/visit";
 import { toInstant, today } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
 import { disconnect, drop, push } from "@/lib/google";
@@ -111,7 +113,7 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
   }
   const status = (["demande", "confirme", "honore", "annule", "absent"].find((s) => s === f.get("status")) ?? "confirme") as ApptStatus;
   const account_id = (await db.one<Client>("clients", { id: client_id }))?.account_id ?? null;
-  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", remind_by: (f.get("remind_by") === "email" ? "email" : "whatsapp") as Appointment["remind_by"] };
+  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: (f.get("remind_by") === "email" ? "email" : "whatsapp") as Appointment["remind_by"] };
   let saved = id;
   if (id) {
     const before = await db.one<Appointment>("appointments", { id });
@@ -121,12 +123,28 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
   done();
   return { ok: "Rendez-vous enregistré." };
 }
-export async function setStatus(id: string, status: ApptStatus) {
+export async function setStatus(id: string, status: ApptStatus, quiet = false) {
   await requireAdmin();
-  await db.update<Appointment>("appointments", { id, status });
+  await db.update<Appointment>("appointments", { id, status, seen_at: new Date().toISOString(), ...(status === "annule" ? { preference: "" } : {}) });
   await push(id);
-  done();
+  // « quiet » : la fenêtre ouverte se rafraîchit elle-même en se fermant.
+  if (!quiet) done();
 }
+/** Propose un autre horaire : l'ancien reste valable tant que la cliente n'a pas répondu. */
+export async function propose(id: string, day: string, time: string): Promise<{ at?: string; error?: string }> {
+  await requireAdmin();
+  const a = await db.one<Appointment>("appointments", { id });
+  if (!a?.starts_at || !/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return { error: "Indiquez le jour et l’heure." };
+  const at = toInstant(day, time);
+  if (Date.parse(at) < Date.now()) return { error: "Choisissez un horaire à venir." };
+  if (Date.parse(at) === Date.parse(a.starts_at)) return { error: "C’est déjà l’horaire de ce rendez-vous." };
+  if (!(await isClear(at, a.duration, id))) return { error: "Vous avez déjà un rendez-vous à cette heure-là." };
+  await db.update<Appointment>("appointments", { id, preference: `propose|${at}`, seen_at: new Date().toISOString() });
+  return { at };
+}
+export async function withdraw(id: string) { await requireAdmin(); await db.update<Appointment>("appointments", { id, preference: "" }); done(); }
+/** Lien personnel que la cliente ouvre pour répondre, déplacer ou annuler. */
+export async function visitLink(id: string) { await requireAdmin(); return visitUrl(id); }
 /** La gérante a vu les nouveaux rendez-vous. */
 export async function markSeen(ids: string[]) {
   await requireAdmin();
@@ -135,7 +153,7 @@ export async function markSeen(ids: string[]) {
 }
 export async function disconnectGoogle() { await requireAdmin(); await disconnect(); done(); }
 /** Envoie l'e-mail relu à l'écran, ou note seulement le rappel fait depuis la messagerie. */
-export async function notify(id: string, kind: "confirme" | "rappel", mail: { subject: string; text: string } | null): Promise<State> {
+export async function notify(id: string, kind: "confirme" | "rappel" | "propose" | "annule", mail: { subject: string; text: string } | null): Promise<State> {
   await requireAdmin();
   const a = await db.one<Appointment>("appointments", { id });
   const c = a && (await db.one<Client>("clients", { id: a.client_id }));
@@ -144,7 +162,7 @@ export async function notify(id: string, kind: "confirme" | "rappel", mail: { su
     if (!canMail() || !c.email) return { error: "L’envoi d’e-mails n’est pas encore branché." };
     try { await sendMail(c.email, mail.subject.slice(0, 200), mail.text.slice(0, 5000), (await readSettings()).email || undefined); } catch (e) { console.error(e); return { error: "L’e-mail n’est pas parti. Réessayez dans un instant." }; }
   }
-  await db.update<Appointment>("appointments", { id, [kind === "rappel" ? "reminded_at" : "confirmed_at"]: new Date().toISOString() });
+  if (kind === "rappel" || kind === "confirme") await db.update<Appointment>("appointments", { id, [kind === "rappel" ? "reminded_at" : "confirmed_at"]: new Date().toISOString() });
   done();
   return { ok: mail ? "Message envoyé." : "C’est noté." };
 }

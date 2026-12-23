@@ -5,11 +5,12 @@ import { SOINS } from "@/content/soins";
 import { toInstant } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type Client } from "@/lib/db";
 import { currentAccount } from "@/lib/account";
-import { pull } from "@/lib/google";
+import { isFree } from "@/lib/agenda";
+import { visitToken } from "@/lib/visit";
 import { notifyBooking } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { publicData, readSettings } from "@/lib/settings";
-import { hasHours, openDays, PROVISOIRES } from "@/lib/slots";
+import { hasHours } from "@/lib/slots";
 import { record } from "@/lib/track";
 
 const schema = z.object({
@@ -27,18 +28,12 @@ const schema = z.object({
 });
 export type BookingInput = z.input<typeof schema>;
 
-export async function busySlots() {
-  if (DEMO) return [];
-  const google = await pull();
-  const own = (await db.list<Appointment>("appointments")).filter((a) => a.starts_at && (a.status === "confirme" || a.status === "demande")).map((a) => ({ starts_at: a.starts_at, duration: a.duration }));
-  return [...own, ...google.map(({ starts_at, duration }) => ({ starts_at, duration }))];
-}
 export const visitLength = async (ids: string[]) => {
   const { soins } = await publicData();
   return Math.max(30, ids.reduce((n, id) => n + (soins.find((s) => s.id === id)?.duration ?? 60), 0));
 };
 
-export async function book(input: BookingInput): Promise<{ ok: true; ref?: string } | { ok: false; error: string }> {
+export async function book(input: BookingInput): Promise<{ ok: true; token: string; ref?: string } | { ok: false; error: string }> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Vérifiez votre nom, votre e-mail et votre numéro de téléphone." };
   if (DEMO) return { ok: false, error: "La réservation en ligne ouvre bientôt. Écrivez-nous sur WhatsApp." };
@@ -51,8 +46,7 @@ export async function book(input: BookingInput): Promise<{ ok: true; ref?: strin
     const duration = await visitLength(d.soins);
     // Tant que les horaires du cabinet ne sont pas réglés, le créneau est réservé mais reste à confirmer.
     const sure = hasHours(s.hours);
-    const free = openDays(sure ? s.hours : PROVISOIRES, s.slot, duration, await busySlots()).find((x) => x.day === d.day);
-    if (!free?.slots.includes(d.time)) return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." };
+    if (!(await isFree(s, d.day, d.time, duration))) return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." };
     const email = d.email.toLowerCase();
     // On retrouve la cliente par son e-mail, sans jamais écraser sa fiche depuis le site.
     const me = await currentAccount();
@@ -73,7 +67,7 @@ export async function book(input: BookingInput): Promise<{ ok: true; ref?: strin
     // Rien de ce qui suit ne doit faire échouer un rendez-vous déjà enregistré.
     await notifyBooking(saved, client, d.phone, s).catch((e) => console.error("notification", e));
     if (me) await db.update<Account>("accounts", { id: me.id, cart: me.cart.filter((x) => !d.soins.includes(x)) });
-    return me ? { ok: true } : { ok: true, ref: saved.id };
+    return { ok: true, token: visitToken(saved.id), ...(me ? {} : { ref: saved.id }) };
   } catch (e) {
     console.error("booking", e);
     return { ok: false, error: "La demande n’est pas partie. Réessayez, ou écrivez-nous sur WhatsApp." };

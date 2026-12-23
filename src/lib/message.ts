@@ -9,3 +9,7 @@ export const fill = (x: string, a: Appointment, c: Client, s: Settings) =>
 
 /** 079 … → 4179…, prêt pour WhatsApp. */
 export const intl = (phone: string) => phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "41");
+
+export const GERER = "Pour modifier ou annuler votre rendez-vous : ";
+export const PROPOSE = "Bonjour {prenom},\n\nJe dois déplacer votre rendez-vous du {date} à {heure} ({soin}).\n\nJe vous propose : {nouveau}.\n\nPour accepter ou choisir un autre horaire : {lien}\n\nMerci de votre compréhension,\nSkin Glow Geneva";
+export const ANNULE = "Bonjour {prenom},\n\nVotre rendez-vous du {date} à {heure} ({soin}) est annulé.\n\nPour choisir une autre date, écrivez-moi au {telephone}.\n\nÀ bientôt,\nSkin Glow Geneva";

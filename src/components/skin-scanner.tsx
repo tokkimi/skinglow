@@ -8,7 +8,7 @@ import { FaceScanCapture } from "./scan/face-scan-capture";
 import { FaceScanMarkerOverlay } from "./scan/face-scan-marker-overlay";
 import { Check, ShieldCheck } from "lucide-react";
 import { BookLink } from "./site/book-link";
-import { heures } from "./site/booking";
+import { heures } from "./site/slot-picker";
 import { CameraIcon, Close, Heart } from "./site/icons";
 import { MAX_CART, SoinLink, useSoins } from "./site/soins-provider";
 import { SOINS } from "@/content/soins";

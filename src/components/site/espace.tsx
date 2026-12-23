@@ -2,19 +2,18 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
 import { deleteAccount, openExample, saveProfile, signIn, signOut, signUp } from "@/app/(site)/mon-espace/actions";
-import type { Account, ApptStatus } from "@/lib/db";
+import type { Account } from "@/lib/db";
 import type { MyAppointment } from "@/lib/account";
-import { addDays, chf, dayOf, longDay, timeOf, today, weekday } from "@/lib/dates";
+import { addDays, chf, dayOf, longDay, today, weekday } from "@/lib/dates";
 import { BookLink } from "./book-link";
 import { Arrow, Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
+import { Visit } from "./visit";
 import { MAX_CART, SoinLink, useSoins } from "./soins-provider";
 
 type Me = Pick<Account, "first_name" | "last_name" | "email" | "phone" | "remind_by">;
 const VUES = [["agenda", "Agenda"], ["wishlist", "Wishlist"], ["panier", "Panier"], ["profil", "Profil"]] as const;
-const ETAT: Record<ApptStatus, string> = { demande: "En attente de confirmation", confirme: "Confirmé", honore: "Terminé", annule: "Annulé", absent: "Manqué" };
-const MOMENT: Record<string, string> = { matin: "le matin", "apres-midi": "l’après-midi", "fin-journee": "en fin de journée" };
 
 export function Espace({ account, appointments, vue, demo, whatsapp }: { account: Me | null; appointments: MyAppointment[]; vue: string; demo: boolean; whatsapp: string }) {
   const { wishlist, cart, ready, sync } = useSoins();
@@ -94,20 +93,15 @@ function Panier() {
 }
 
 function Agenda({ list, whatsapp }: { list: MyAppointment[]; whatsapp: string }) {
-  const { soins } = useSoins();
   const now = today();
-  const rows = useMemo(() => list.map((a) => ({ ...a, day: a.starts_at ? dayOf(a.starts_at) : a.preference.split("|")[0], when: a.starts_at ? `à ${timeOf(a.starts_at)}` : (MOMENT[a.preference.split("|")[1]] ?? "") })).sort((a, b) => a.day.localeCompare(b.day)), [list]);
+  const rows = useMemo(() => list.map((a) => ({ ...a, day: a.starts_at ? dayOf(a.starts_at) : a.preference.split("|")[0] })).sort((a, b) => `${a.day}${a.starts_at}`.localeCompare(`${b.day}${b.starts_at}`)), [list]);
   const next = rows.filter((r) => r.day >= now && (r.status === "confirme" || r.status === "demande")), past = rows.filter((r) => !next.includes(r)).reverse();
   const [month, setMonth] = useState((next[0]?.day ?? now).slice(0, 7));
   const [day, setDay] = useState("");
   const first = `${month}-01`, start = addDays(first, -weekday(first));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((_, i, a) => i < 35 || a[35].startsWith(month));
   const move = (d: number) => { setMonth(addDays(`${month}-15`, d * 30).slice(0, 7)); setDay(""); };
-  const names = (ids: string[]) => ids.map((id) => soins.find((s) => s.id === id)?.nom ?? id).join(", ");
   const shown = day ? rows.filter((r) => r.day === day) : next;
-  const Row = ({ r }: { r: (typeof rows)[number] }) => (
-    <li className="border-b border-line py-4 last:border-0"><p className="first-letter:uppercase">{longDay(r.day)} {r.when}</p><p className="mt-0.5 text-ink-soft">{names(r.soins)}</p><p className={`small mt-0.5 ${r.status === "confirme" ? "!text-success" : ""}`}>{ETAT[r.status]}</p></li>
-  );
   return (
     <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
       <div className="up self-start p-4 sm:p-6">
@@ -127,10 +121,10 @@ function Agenda({ list, whatsapp }: { list: MyAppointment[]; whatsapp: string })
       </div>
       <div>
         <h2 className="t3">{day ? "Ce jour-là" : "À venir"}</h2>
-        <ul className="mt-1">{shown.map((r) => <Row key={r.id} r={r} />)}</ul>
+        <ul className="mt-1">{shown.map((r) => <li key={r.token} className="border-b border-line last:border-0"><Visit v={r} whatsapp={whatsapp} /></li>)}</ul>
         {!shown.length && <p className="mt-3 text-muted">Aucun rendez-vous prévu.</p>}
-        <div className="mt-5 flex flex-wrap gap-3.5"><BookLink className="btn btn-primary btn-sm">Prendre rendez-vous</BookLink>{next.length > 0 && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Déplacer un rendez-vous</a>}</div>
-        {!day && past.length > 0 && <details className="mt-8 border-t border-line pt-4"><summary className="link w-fit">Mes soins passés</summary><ul className="mt-1">{past.map((r) => <Row key={r.id} r={r} />)}</ul></details>}
+        <div className="mt-5 flex flex-wrap gap-3.5"><BookLink className="btn btn-primary btn-sm">Prendre rendez-vous</BookLink></div>
+        {!day && past.length > 0 && <details className="mt-8 border-t border-line pt-4"><summary className="link w-fit">Mes soins passés</summary><ul className="mt-1">{past.map((r) => <li key={r.token} className="border-b border-line last:border-0"><Visit v={r} whatsapp={whatsapp} /></li>)}</ul></details>}
       </div>
     </div>
   );

@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { saveLists } from "@/app/(site)/mon-espace/actions";
 import type { SoinPublic } from "@/lib/settings";
 import { BookLink } from "./book-link";
-import { BookingDialog, readAgenda } from "./booking";
+import { BookingDialog } from "./booking";
+import { readAgenda } from "./slot-picker";
 import { Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";

@@ -3,7 +3,8 @@ import { addDays, dayOf, longDay, timeOf, today } from "@/lib/dates";
 import { db, DEMO, type Appointment, type Client } from "@/lib/db";
 import { pull } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
-import { fill, intl } from "@/lib/message";
+import { visitUrl } from "@/lib/visit";
+import { fill, GERER, intl } from "@/lib/message";
 import { readSettings } from "@/lib/settings";
 import { canWhatsapp, sendWhatsapp } from "@/lib/whatsapp";
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     if (!c) continue;
     try {
       if (a.remind_by === "whatsapp" && canWhatsapp() && c.phone) await sendWhatsapp(intl(c.phone), [c.first_name, longDay(day), timeOf(a.starts_at), noms(a.soins)]);
-      else if (a.remind_by === "email" && canMail() && c.email) await sendMail(c.email, fill(s.reminder_subject, a, c, s), fill(s.reminder, a, c, s), s.email || undefined);
+      else if (a.remind_by === "email" && canMail() && c.email) await sendMail(c.email, fill(s.reminder_subject, a, c, s), `${fill(s.reminder, a, c, s)}\n\n${GERER}${visitUrl(a.id)}`, s.email || undefined);
       else { manuels++; continue; }
       await db.update<Appointment>("appointments", { id: a.id, reminded_at: new Date().toISOString() });
       envoyes++;
