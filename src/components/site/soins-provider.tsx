@@ -18,6 +18,8 @@ type Ctx = Lists & { soins: SoinPublic[]; ready: boolean; open: (id: string) => 
 const C = createContext<Ctx | null>(null);
 export const useSoins = () => useContext(C)!;
 const KEY = "sg-listes";
+/** Sans connexion, rien ne reste sur l'appareil plus d'une heure après la dernière activité. */
+const HEURE = 3600_000;
 const logged = () => /(?:^|; )sg_in=1/.test(document.cookie);
 
 /** Wishlist et panier : gardés sur l'appareil, et dans le compte quand la cliente est connectée. */
@@ -29,7 +31,7 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
   const now = useRef(lists);
   const path = usePathname();
 
-  const put = useCallback((l: Lists) => { now.current = l; setLists(l); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch {} }, []);
+  const put = useCallback((l: Lists) => { now.current = l; setLists(l); try { localStorage.setItem(KEY, JSON.stringify({ ...l, at: Date.now() })); } catch {} }, []);
   const clean = useCallback((l: Partial<Lists> | null): Lists => {
     const ok = (a: unknown) => (Array.isArray(a) ? [...new Set(a)].filter((x) => soins.some((s) => s.id === x)) : []) as string[];
     return { wishlist: ok(l?.wishlist), cart: ok(l?.cart).slice(0, MAX_CART) };
@@ -37,17 +39,23 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
 
   const read = useCallback(async () => {
     let l = clean(null);
-    try { l = clean(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch {}
+    try { const x = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (x && (logged() || Date.now() - Number(x.at ?? 0) < HEURE)) l = clean(x); } catch {}
     put(l);
-    if (logged()) { const r = await fetch("/api/listes", { cache: "no-store" }).then((x) => x.json()).catch(() => null); if (r?.wishlist) put(clean(r)); }
+    if (logged()) { const r = await fetch("/api/listes", { cache: "no-store" }).then((x) => x.json()).catch(() => null); if (r?.wishlist) put(clean(r)); else if (r?.inconnue) { document.cookie = "sg_in=; Max-Age=0; path=/"; put(clean(null)); } }
     setReady(true);
   }, [clean, put]);
   useEffect(() => {
     void read();
     const back = () => document.visibilityState === "visible" && void read();
     document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
-  }, [read]);
+    // Page laissée ouverte : chaque geste repousse l'heure, puis tout s'efface.
+    let vu = Date.now();
+    const geste = () => { const t = Date.now(); if (t - vu < 20_000) return; const tard = t - vu > HEURE; vu = t; put(tard && !logged() ? { wishlist: [], cart: [] } : now.current); };
+    const signes = ["pointerdown", "keydown", "scroll"] as const;
+    signes.forEach((e) => addEventListener(e, geste, { passive: true }));
+    const garde = setInterval(() => { if (Date.now() - vu > HEURE) { vu = Date.now(); if (!logged()) put({ wishlist: [], cart: [] }); } }, 30_000);
+    return () => { document.removeEventListener("visibilitychange", back); signes.forEach((e) => removeEventListener(e, geste)); clearInterval(garde); };
+  }, [read, put]);
   useEffect(() => { setId(null); setBooking(null); }, [path]);
 
   const change = (l: Lists) => { put(l); if (logged()) void saveLists(l).catch(() => {}); };

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { db, DEMO } from "./db";
 
 const COOKIE = "sg_admin";
-const DAYS = 30;
+/** La session tient jusqu'à la déconnexion ou un changement de mot de passe ; `proxy.ts` prolonge le cookie à chaque visite. */
+const DAYS = 400;
 type AdminRow = { id: number; password_hash: string | null; activation_hash: string | null };
 
 export const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -32,7 +33,7 @@ export const closeSession = async () => void (await cookies()).delete(COOKIE);
 export async function isAdmin() {
   if (DEMO) return true;
   const [exp, sig] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  if (!exp || !sig) return false;
   const row = await adminRow();
   return Boolean(row?.password_hash && same(sig, sign(Number(exp), row.password_hash)));
 }

@@ -6,8 +6,8 @@ import type { VisitData } from "./change";
 import { visitData } from "./visit";
 import { db, DEMO, type Account, type Appointment } from "./db";
 
-const COOKIE = "sg_client", HINT = "sg_in", DAYS = 90;
-/** Le jeton dépend du mot de passe : en changer déconnecte tous les appareils. */
+const COOKIE = "sg_client", HINT = "sg_in", DAYS = 400;
+/** La session tient jusqu'à la déconnexion ; `proxy.ts` prolonge le cookie à chaque visite. Le jeton dépend du mot de passe : en changer déconnecte tous les appareils. */
 const sign = (id: string, exp: number, hash: string) => createHmac("sha256", process.env.APP_SECRET ?? "demo").update(`client.${id}.${exp}.${sha(hash)}`).digest("hex");
 
 export async function openAccount(a: Account) {
@@ -21,7 +21,7 @@ export async function closeAccount() { const c = await cookies(); c.delete(COOKI
 
 export async function currentAccount(): Promise<Account | null> {
   const [id, exp, sig] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
-  if (!id || !sig || !(Number(exp) > Date.now())) return null;
+  if (!id || !sig) return null;
   // En démonstration, la base vit en mémoire : l'exemple est retrouvé par son e-mail.
   const a = await db.one<Account>("accounts", DEMO ? { email: DEMO_EMAIL } : { id });
   return a && (DEMO || same(sig, sign(id, Number(exp), a.password_hash))) ? a : null;
