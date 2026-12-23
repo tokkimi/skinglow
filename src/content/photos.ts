@@ -26,6 +26,5 @@ export const PHOTOS = {
   "drainage-lymphatique": { src: "/photos/drainage-lymphatique.jpg", pos: "50% 42%" },
   "hydralips": { src: "/photos/hydralips.jpg", pos: "50% 30%" },
   "peeling-corps": { src: "/photos/peeling-corps.jpg", pos: "50% 48%" },
-  // Photo d'ambiance, en attendant celle du cabinet.
-  "skin-glow-hair-restore": { src: p(40594081), pos: "40% 45%" },
+  "skin-glow-hair-restore": { src: "/photos/hair-restore.jpg", pos: "50% 38%" },
 } as const;
