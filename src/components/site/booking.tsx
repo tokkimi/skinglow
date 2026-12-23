@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { book } from "@/app/(site)/rendez-vous/actions";
-import { chf, longDay } from "@/lib/dates";
+import { longDay } from "@/lib/dates";
 import { Close } from "./icons";
-import { cachedAgenda, heures, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
+import { cachedAgenda, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
 import { MAX_CART, useSoins } from "./soins-provider";
+import { Ligne, Total } from "./total";
 
 
 
@@ -39,8 +40,6 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   // Chaque soin compte pour sa durée réglée dans l'admin, une heure par défaut.
   const duration = Math.max(30, list.reduce((n, s) => n + (s.duration ?? 60), 0));
   const sure = data?.sure ?? false;
-  const priced = list.length > 0 && list.every((s) => s.price != null);
-  const total = list.reduce((n, s) => n + (s.promo ?? s.price ?? 0), 0);
   const alone = picked.includes("microneedling") && picked.length > 1;
   const when = `${longDay(day || "2026-01-01")} à ${time}`;
   const toggle = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-MAX_CART)); setTime(""); };
@@ -71,6 +70,8 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
         <p className="mt-6 text-ink-soft">On se voit</p>
         <p className="t2 mt-1 !text-[1.45rem]">{when}</p>
         <p className="mt-3 text-ink-soft">{names}</p>
+        <Total list={list} className="mx-auto mt-5 max-w-[19rem] border-t border-line pt-4 text-left" />
+        <p className="small mt-3">Le règlement se fait au cabinet.</p>
         <address className="in mx-auto mt-6 w-fit px-6 py-4 not-italic">Skin Glow Geneva<br />{data?.address}</address>
         <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}Votre rappel arrivera par {by === "email" ? "e-mail" : "WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
         <p className="t3 mt-6">À très vite !</p>
@@ -91,8 +92,9 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
       </div>
 
       <div className="in mt-6 p-4">
-        <ul className="grid gap-1.5">{list.map((s) => <li key={s.id} className="flex justify-between gap-4"><span>{s.nom}</span><span className="shrink-0 text-muted">{s.duration ? heures(s.duration) : "environ 1 h"}</span></li>)}</ul>
-        {list.length > 0 && <p className={`flex justify-between gap-4 font-medium ${list.length > 0 ? "mt-2.5 border-t border-line-strong/60 pt-2.5" : ""}`}><span>{step === "vous" ? <span className="first-letter:uppercase">{when}</span> : "Durée à prévoir"}</span><span className="shrink-0">{heures(duration)}{priced && `, ${chf(total)}`}</span></p>}
+        <ul className="grid gap-1.5">{list.map((s, i) => <li key={s.id} className="flex justify-between gap-4"><span>{s.nom}</span><Ligne list={list} i={i} className="shrink-0 text-right" /></li>)}</ul>
+        <Total list={list} className="mt-3 border-t border-line-strong/60 pt-3" />
+        {step === "vous" && <p className="mt-3 border-t border-line-strong/60 pt-3 font-medium first-letter:uppercase">{when}</p>}
         {!list.length && <p className="text-muted">Choisissez au moins un soin.</p>}
         {step === "agenda" && <button type="button" onClick={() => setChoose(!choose)} aria-expanded={choose} className="link mt-3 text-[0.8125rem] text-muted">{choose ? "Fermer la liste" : "Modifier les soins"}</button>}
       </div>
@@ -125,6 +127,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
           {scan && <label className="col-span-2 flex items-start gap-3 text-[0.8125rem]"><input type="checkbox" checked={withScan} onChange={(e) => setWithScan(e.target.checked)} className="mt-0.5 size-4 accent-[var(--cocoa)]" /><span>Joindre mon Skin Scanner : {scan}. La photo n’est pas envoyée.</span></label>}
           {error && <p role="alert" className="col-span-2 text-danger">{error}</p>}
           <button className="btn btn-primary col-span-2 mt-1" disabled={pending}>{pending ? "Un instant" : data?.offline ? "Envoyer sur WhatsApp" : "Valider mon rendez-vous"}</button>
+          <p className="small col-span-2 text-center">Rien à payer maintenant, le règlement se fait au cabinet.</p>
           <button type="button" onClick={() => setStep("agenda")} className="link col-span-2 mx-auto text-muted">Changer l’horaire</button>
           <p className="small col-span-2 text-center">En validant, vous acceptez les <Link href="/cgv" target="_blank" className="link">conditions générales</Link> et la <Link href="/confidentialite" target="_blank" className="link">politique de confidentialité</Link>.</p>
         </form>

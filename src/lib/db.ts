@@ -64,7 +64,7 @@ export type Invoice = {
   paid_at: string | null; method: string; note: string; created_at: string;
 };
 export type Expense = { id: string; date: string; supplier: string; category: string; amount: number; vat: number; note: string; created_at: string };
-export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; duration: number | null; visible: boolean };
+export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; complement: number | null; cure: number | null; duration: number | null; visible: boolean };
 type Count = { label: string; n: number };
 export type Stats = {
   days: { day: string; visitors: number; views: number; scans: number }[];

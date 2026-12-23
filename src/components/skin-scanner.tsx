@@ -8,11 +8,11 @@ import { FaceScanCapture } from "./scan/face-scan-capture";
 import { FaceScanMarkerOverlay } from "./scan/face-scan-marker-overlay";
 import { Check, ShieldCheck } from "lucide-react";
 import { BookLink } from "./site/book-link";
-import { heures } from "./site/slot-picker";
+import { Price } from "./site/price";
+import { Ligne, Total } from "./site/total";
 import { CameraIcon, Close, Heart } from "./site/icons";
 import { MAX_CART, SoinLink, useSoins } from "./site/soins-provider";
 import { SOINS } from "@/content/soins";
-import { chf } from "@/lib/dates";
 import { Photo } from "./site/photo";
 import { SkinScoreRing } from "./scan/skin-score";
 import { SCAN as t } from "@/content/skin-scan";
@@ -181,9 +181,9 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
 
       {pages > 1 && <Balls count={pages} at={at} go={go} names={[...zones.map((m) => t.modules[m.id].name), "Le reste de votre peau"]} />}
 
-      <div ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="zones -mx-[1.375rem] flex snap-x snap-mandatory overflow-x-auto lg:mx-0" role="group" aria-label="Zones de votre visage">
+      <div ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="zones relative -mx-[1.375rem] flex snap-x snap-mandatory overflow-x-auto lg:mx-0" role="group" aria-label="Zones de votre visage">
         {zones.map((m, i) => (
-          <section key={m.id} aria-label={t.modules[m.id].name} inert={i !== at} className="w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
+          <section key={m.id} aria-label={t.modules[m.id].name} inert={i !== at} className="relative w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
             <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
               <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
               <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
@@ -196,7 +196,7 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
             </div>
           </section>
         ))}
-        <section aria-label="Le reste de votre peau" inert={at !== pages - 1} className="w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
+        <section aria-label="Le reste de votre peau" inert={at !== pages - 1} className="relative w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
           <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
             <Face shot={shot} markers={[]} modules={[]} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
             <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
@@ -249,6 +249,7 @@ function SoinCard({ id }: { id: string }) {
         <Photo src={s.image} pos={s.pos} sizes="6rem" className="aspect-square w-full rounded-[1rem]" />
         <span><span className="t3 block">{s.nom}</span><span className="small mt-0.5 block">{s.court}</span></span>
       </SoinLink>
+      <Price s={s} className="mt-2.5 text-[0.875rem]" />
       <button type="button" aria-pressed={on} onClick={() => wish(id)} className="btn mt-3 w-full"><span className={on ? "text-cocoa" : ""}><Heart on={on} /></span>{on ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button>
     </div>
   );
@@ -259,14 +260,14 @@ function Recap({ avis }: { avis: boolean }) {
   const { soins, wishlist, wish, ready } = useSoins();
   const list = wishlist.map((id) => soins.find((s) => s.id === id)).filter((s) => s != null);
   if (!ready || avis) return null;
-  const min = list.every((s) => s.duration) ? list.reduce((n, s) => n + s.duration!, 0) : 0, priced = list.every((s) => s.price != null);
   return (
     <section className="up mx-auto mt-2 max-w-[34rem] p-5 sm:p-8" aria-live="polite">
       <h2 className="t2 text-center !text-[1.5rem]">Ma wishlist</h2>
       {list.length ? (
         <>
-          <ul className="mt-4">{list.map((s) => <li key={s.id} className="flex items-center gap-4 border-b border-line py-3 last:border-0"><Photo src={s.image} pos={s.pos} sizes="4rem" className="size-14 shrink-0 rounded-[0.9rem]" /><span className="grow">{s.nom}</span>{s.duration ? <span className="small shrink-0">{heures(s.duration)}</span> : null}<button type="button" aria-label={`Retirer ${s.nom}`} onClick={() => wish(s.id)} className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Close /></button></li>)}</ul>
-          {(min > 0 || priced) && <p className="flex justify-between border-t border-line pt-3 font-medium"><span>{min ? heures(min) : "Total"}</span>{priced && <span>{chf(list.reduce((n, s) => n + (s.promo ?? s.price!), 0))}</span>}</p>}
+          <ul className="mt-4">{list.map((s, i) => <li key={s.id} className="flex items-center gap-4 border-b border-line py-3 last:border-0"><Photo src={s.image} pos={s.pos} sizes="4rem" className="size-14 shrink-0 rounded-[0.9rem]" /><span className="min-w-0 grow"><span className="block">{s.nom}</span>{i < MAX_CART && <Ligne list={list.slice(0, MAX_CART)} i={i} className="mt-0.5 block text-[0.875rem]" />}</span><button type="button" aria-label={`Retirer ${s.nom}`} onClick={() => wish(s.id)} className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Close /></button></li>)}</ul>
+          <Total list={list.slice(0, MAX_CART)} className="border-t border-line pt-4" />
+          {list.length > MAX_CART && <p className="small mt-3">Un rendez-vous réunit {MAX_CART} soins au maximum : le total compte les {MAX_CART} premiers.</p>}
           <BookLink ids={list.slice(0, MAX_CART).map((s) => s.id)} className="btn btn-primary mt-6 w-full">Prendre rendez-vous</BookLink>
         </>
       ) : <p className="mt-3 text-center text-ink-soft">Ajoutez les soins qui vous plaisent, vous les réserverez ici en une fois.</p>}

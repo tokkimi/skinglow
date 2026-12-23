@@ -47,7 +47,7 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     etapes: [
       { titre: "Hydraskin", texte: "La peau est nettoyée, débarrassée de ses cellules mortes, puis infusée de sérums hydratants." },
       { titre: "Drainage lymphatique", texte: "Un massage doux et rythmé aide à évacuer l’excès de liquide. Les traits paraissent plus reposés." },
-      { titre: "Nanoneedling", texte: "Des micro-pointes presque invisibles aident les actifs à mieux pénétrer. Le grain de peau s’affine." },
+      { titre: "Nanoneedling", texte: "Des micro-pointes presque invisibles aident les actifs à mieux pénétrer. Selon votre peau, un peeling BioRePeel peut le remplacer." },
     ],
     resultats: ["Une peau plus lisse", "Un teint plus lumineux", "Un teint plus uniforme", "Une peau revitalisée"],
     rythme: "Une séance toutes les 3 semaines environ, au rythme du renouvellement naturel de la peau.",

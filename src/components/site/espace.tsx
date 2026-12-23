@@ -4,11 +4,12 @@ import { startTransition, useActionState, useEffect, useMemo, useState } from "r
 import { deleteAccount, openExample, saveProfile, signIn, signOut, signUp } from "@/app/(site)/mon-espace/actions";
 import type { Account } from "@/lib/db";
 import type { MyAppointment } from "@/lib/account";
-import { addDays, chf, dayOf, longDay, today, weekday } from "@/lib/dates";
+import { addDays, dayOf, longDay, today, weekday } from "@/lib/dates";
 import { BookLink } from "./book-link";
 import { Arrow, Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
+import { Ligne, Total } from "./total";
 import { Visit } from "./visit";
 import { MAX_CART, SoinLink, useSoins } from "./soins-provider";
 
@@ -73,19 +74,18 @@ function Panier() {
   const list = cart.map((id) => soins.find((s) => s.id === id)!);
   if (!ready) return null;
   if (!list.length) return <Vide texte="Réunissez plusieurs soins ici, puis réservez-les en une seule fois." />;
-  const priced = list.every((s) => s.price != null), min = list.every((s) => s.duration) ? list.reduce((n, s) => n + s.duration!, 0) : 0;
   return (
     <div className="mx-auto max-w-xl">
       <ul className="grid gap-4">
-        {list.map((s) => (
+        {list.map((s, i) => (
           <li key={s.id} className="up flex items-center gap-4 p-2.5 !rounded-[1.35rem]">
             <Photo src={s.image} pos={s.pos} sizes="5rem" className="size-[4.75rem] shrink-0 rounded-[1rem]" />
-            <div className="min-w-0 grow"><SoinLink id={s.id} className="t3">{s.nom}</SoinLink><Price s={s} className="text-[0.8125rem]" /></div>
+            <div className="min-w-0 grow"><SoinLink id={s.id} className="t3">{s.nom}</SoinLink><p className="text-[0.8125rem]"><Ligne list={list} i={i} /></p></div>
             <button type="button" aria-label={`Retirer ${s.nom} du panier`} onClick={() => basket(s.id)} className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Close /></button>
           </li>
         ))}
       </ul>
-      {(priced || min > 0) && <p className="mt-6 flex justify-between border-t border-line pt-5"><span>{min ? `Environ ${min} min` : "Total"}</span>{priced && <span className="font-medium">{chf(list.reduce((n, s) => n + (s.promo ?? s.price!), 0))}</span>}</p>}
+      <Total list={list} className="mt-6 border-t border-line pt-5" />
       <BookLink ids={cart} className="btn btn-primary mt-7 w-full">Réserver {list.length > 1 ? `ces ${list.length} soins` : "ce soin"}</BookLink>
       <p className="small mt-3 text-center">Le règlement se fait au cabinet.</p>
     </div>

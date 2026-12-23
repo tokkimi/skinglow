@@ -14,6 +14,7 @@ import { disconnect, drop, push } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { visitLines } from "@/lib/message";
 import { docUrl, sendDoc } from "@/lib/doc";
+import { tarifs } from "@/lib/tarifs";
 import { whatsappDoc } from "@/lib/mails";
 import { notifyFromAdmin } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -213,7 +214,7 @@ export async function receipt(id: string): Promise<Receipt> {
   const a = await db.one<Appointment>("appointments", { id }), c = a && (await db.one<Client>("clients", { id: a.client_id }));
   if (!a || !c) return { amount: "", today: today(), error: "Rendez-vous introuvable." };
   const all = (await db.list<Invoice>("invoices", { appointment_id: id })).filter((i) => i.status !== "annulee"), paid = all.find((i) => i.status === "payee"), due = all.find((i) => i.status === "a_payer");
-  const carte = await readSoins(), prix = a.soins.map((x) => { const s = carte.find((y) => y.id === x); return s?.promo ?? s?.price ?? null; });
+  const carte = await readSoins(), prix = tarifs(a.soins.map((x) => carte.find((y) => y.id === x) ?? { price: null, promo: null }));
   return { ...(paid ? { ready: ready(paid, c) } : due ? { due: { id: due.id, number: due.number, total: Number(due.total) } } : {}), amount: prix.every((x) => x != null) ? String(cents(prix.reduce((t: number, x) => t + Number(x), 0))) : "", today: today() };
 }
 /** Note le paiement d'un rendez-vous et prépare son reçu. Une facture existante est réutilisée, jamais doublée. */
@@ -227,7 +228,7 @@ export async function payVisit(id: string, input: { amount: string; method: stri
     const total = cents(num(input.amount) ?? 0);
     if (total <= 0) return { ...now, error: "Indiquez le montant payé." };
     const a = (await db.one<Appointment>("appointments", { id }))!, s = await readSettings(), carte = await readSoins();
-    const prix = a.soins.map((x) => { const y = carte.find((z) => z.id === x); return Number(y?.promo ?? y?.price ?? 0); });
+    const prix = tarifs(a.soins.map((x) => carte.find((z) => z.id === x) ?? { price: null, promo: null })).map((p) => p ?? 0);
     // Le détail par soin n'est repris que s'il tombe juste ; sinon une seule ligne au montant payé.
     const lines: InvoiceLine[] = prix.every((p) => p > 0) && cents(prix.reduce((t, p) => t + p, 0)) === total ? a.soins.map((x, k) => ({ label: noms([x]), qty: 1, price: prix[k] })) : [{ label: noms(a.soins), qty: 1, price: total }];
     await db.insert<Invoice>("invoices", { client_id: a.client_id, appointment_id: id, date: paid_at, due: null, lines, total, vat_rate: s.vat_rate, vat: cents(total - total / (1 + s.vat_rate / 100)), note: "", status: "payee", paid_at, method });
@@ -262,7 +263,7 @@ export async function saveSoin(_: State, f: FormData): Promise<State> {
   if (!(await readSoins()).some((s) => s.id === id)) return { error: "Soin inconnu." };
   const price = num(f.get("price")), promo = num(f.get("promo"));
   if (promo != null && (price == null || promo >= price)) return { error: "Le prix promo doit être plus bas que le prix." };
-  await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), duration: num(f.get("duration")), visible: f.get("visible") === "on" });
+  await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), complement: num(f.get("complement")), cure: num(f.get("cure")), duration: num(f.get("duration")), visible: f.get("visible") === "on" });
   refreshPublic(); done();
   return { ok: "Enregistré." };
 }

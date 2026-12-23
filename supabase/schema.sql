@@ -14,6 +14,8 @@ create table if not exists sg.soins (
   id text primary key, price numeric, promo numeric, promo_label text not null default '',
   duration int, visible boolean not null default true, updated_at timestamptz not null default now()
 );
+-- Prix quand le soin s'ajoute à un autre, et prix de la cure de 3 séances.
+alter table sg.soins add column if not exists complement numeric, add column if not exists cure numeric;
 
 -- Espace client : la cliente ne voit que les rendez-vous rattachés à son compte.
 create table if not exists sg.accounts (

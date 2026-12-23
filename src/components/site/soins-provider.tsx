@@ -101,7 +101,7 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
         <div className="p-6 sm:p-9">
           <h2 id="fiche-titre" className="t2 sm:pr-10">{s.nom}</h2>
           <p className="mt-3 text-ink-soft">{s.texte}</p>
-          <Price s={s} className="mt-3" />
+          <Price s={s} plus className="mt-3" />
           <div className="mt-5"><Steps etapes={s.etapes} soin={s.id} /></div>
           <dl className="mt-6 border-t border-line ">
             {[[s.cheveux ? "Pour qui" : "Pour quelles peaux", s.pour], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-b border-line py-3.5"><dt className="font-medium">{t}</dt><dd className="mt-0.5 text-ink-soft">{d}</dd></div>)}

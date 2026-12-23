@@ -38,7 +38,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
           <Link href="/soins" className="link small">Tous les soins</Link>
           <h1 className="t1 mt-4">{s.nom}</h1>
           <p className="lead mt-5">{s.texte}</p>
-          <Price s={s} className="mt-4" />
+          <Price s={s} plus className="mt-4" />
           <div className="mt-7 flex items-center gap-4"><BookLink ids={[s.id]} className="btn btn-primary max-sm:grow">Prendre rendez-vous</BookLink><WishButton id={s.id} className="!size-[2.875rem] shadow-[var(--up-sm)]" /></div>
         </div>
       </section>

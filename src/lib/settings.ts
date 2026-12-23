@@ -30,19 +30,19 @@ export async function readSettings(): Promise<Settings> {
   return { ...DEFAULTS, ...(row?.data ?? {}) };
 }
 
-export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "duration" | "visible">;
+export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "complement" | "cure" | "duration" | "visible">;
 const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël" } };
 
 export async function readSoins(): Promise<SoinPublic[]> {
   const rows = new Map((await db.list<SoinRow>("soins")).map((r) => [r.id, r]));
-  return SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", duration: null, visible: true, ...BASE[s.id], ...rows.get(s.id) }));
+  return SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true, ...BASE[s.id], ...rows.get(s.id) }));
 }
 
 const cached = unstable_cache(async () => ({ settings: await readSettings(), soins: (await readSoins()).filter((s) => s.visible) }), ["public"], { tags: ["public"], revalidate: 600 });
 
 /** Ce que voit le public : jamais bloqué par la base. En démonstration, seules les valeurs réelles s'affichent. */
 export async function publicData() {
-  const fallback = { settings: DEFAULTS, soins: SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", duration: null, visible: true, ...BASE[s.id] })) as SoinPublic[] };
+  const fallback = { settings: DEFAULTS, soins: SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true, ...BASE[s.id] })) as SoinPublic[] };
   if (DEMO) return fallback;
   try { return await cached(); } catch (e) { console.error("public data", e); return fallback; }
 }

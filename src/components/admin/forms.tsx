@@ -5,6 +5,7 @@ import { chf } from "@/lib/dates";
 import type { Client } from "@/lib/db";
 import type { Settings, SoinPublic } from "@/lib/settings";
 import { CATEGORIES, METHODS } from "./lists";
+import { tarifs } from "@/lib/tarifs";
 import { Form } from "./ui";
 
 type Done = { onDone?: () => void };
@@ -42,9 +43,9 @@ export function ExpenseForm({ today, onDone }: { today: string } & Done) {
 }
 
 type Line = { label: string; qty: string; price: string };
-export function InvoiceForm({ clients, soins, today, due, from }: { clients: Client[]; soins: { id: string; nom: string; price: number | null; promo: number | null }[]; today: string; due: string; from?: { id: string; client_id: string; soins: string[] } } & Done) {
+export function InvoiceForm({ clients, soins, today, due, from }: { clients: Client[]; soins: { id: string; nom: string; price: number | null; promo: number | null; complement?: number | null }[]; today: string; due: string; from?: { id: string; client_id: string; soins: string[] } } & Done) {
   const line = (id: string): Line => { const s = soins.find((x) => x.id === id); return { label: s?.nom ?? "", qty: "1", price: String(s?.promo ?? s?.price ?? "") }; };
-  const [lines, setLines] = useState<Line[]>(from?.soins.length ? from.soins.map(line) : [{ label: "", qty: "1", price: "" }]);
+  const [lines, setLines] = useState<Line[]>(from?.soins.length ? from.soins.map((id, i, all) => { const p = tarifs(all.map((x) => soins.find((s) => s.id === x) ?? { price: null, promo: null }))[i]; return { ...line(id), price: p == null ? "" : String(p) }; }) : [{ label: "", qty: "1", price: "" }]);
   const [paid, setPaid] = useState(false);
   const n = (v: string) => Number(v.replace(",", ".")) || 0;
   const put = (i: number, p: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
@@ -79,6 +80,8 @@ export function SoinForm({ s }: { s: SoinPublic }) {
       <label><span className="label">Durée (min)</span><input className="field" name="duration" inputMode="numeric" defaultValue={s.duration ?? ""} /></label>
       <label><span className="label">Prix promo</span><input className="field" name="promo" inputMode="decimal" defaultValue={s.promo ?? ""} /></label>
       <label><span className="label">Nom de la promo</span><input className="field" name="promo_label" defaultValue={s.promo_label} /></label>
+      <label><span className="label">En complément</span><input className="field" name="complement" inputMode="decimal" defaultValue={s.complement ?? ""} /></label>
+      <label><span className="label">Cure de 3 séances</span><input className="field" name="cure" inputMode="decimal" defaultValue={s.cure ?? ""} /></label>
       <label className="col-span-full flex items-center gap-3"><input type="checkbox" name="visible" defaultChecked={s.visible} className="size-[1.15rem] accent-[var(--cocoa)]" />Visible sur le site</label>
     </Form>
   );
