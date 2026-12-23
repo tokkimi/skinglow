@@ -13,7 +13,7 @@ export const maxDuration = 60;
 const MAX_BYTES = 3.5 * 1024 * 1024;
 const DAILY = Number(process.env.SKIN_SCAN_DAILY_LIMIT ?? 150);
 /** Moteur de BeautyTech Studio : utilisé tant que la clé API n'est pas posée sur ce projet. */
-const ENGINE = process.env.SKIN_SCAN_BACKEND_URL || "https://beautytech-studio.com/api/skin-scan";
+const ENGINE = process.env.SKIN_SCAN_BACKEND_URL || "https://www.beautytech-studio.com/api/skin-scan";
 
 const mod = z.object({ score: z.number().int(), confidence: z.number(), observable: z.boolean(), note: z.string() });
 const output = z.object({
