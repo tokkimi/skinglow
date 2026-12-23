@@ -11,7 +11,7 @@ type Done = { onDone?: () => void };
 
 export function ClientForm({ c, onDone }: { c?: Client } & Done) {
   return (
-    <Form action={saveClient} submit="Enregistrer" onDone={onDone} className="grid grid-cols-2 gap-5">
+    <Form live action={saveClient} submit="Enregistrer" onDone={onDone} className="grid grid-cols-2 gap-5">
       <input type="hidden" name="id" value={c?.id ?? ""} />
       <label><span className="label">Prénom</span><input className="field" name="first_name" defaultValue={c?.first_name} /></label>
       <label><span className="label">Nom</span><input className="field" name="last_name" defaultValue={c?.last_name} /></label>
@@ -73,7 +73,7 @@ export function InvoiceForm({ clients, soins, today, due, from }: { clients: Cli
 
 export function SoinForm({ s }: { s: SoinPublic }) {
   return (
-    <Form action={saveSoin} submit="Enregistrer" small className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <Form live action={saveSoin} submit="Enregistrer" small className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <input type="hidden" name="id" value={s.id} />
       <label><span className="label">Prix (CHF)</span><input className="field" name="price" inputMode="decimal" defaultValue={s.price ?? ""} /></label>
       <label><span className="label">Durée (min)</span><input className="field" name="duration" inputMode="numeric" defaultValue={s.duration ?? ""} /></label>
@@ -87,7 +87,7 @@ export function SoinForm({ s }: { s: SoinPublic }) {
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 export function HoursForm({ s }: { s: Settings }) {
   return (
-    <Form action={saveSettings} submit="Enregistrer les horaires">
+    <Form live action={saveSettings} submit="Enregistrer les horaires">
       <div className="grid gap-3">{DAYS.map((d, i) => (
         <div key={d} className="grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
           <label className="flex items-center gap-2.5"><input type="checkbox" name={`open${i}`} defaultChecked={Boolean(s.hours[i])} className="size-[1.15rem] accent-[var(--cocoa)]" />{d}</label>
@@ -100,11 +100,11 @@ export function HoursForm({ s }: { s: Settings }) {
 }
 export function ContactForm({ s }: { s: Settings }) {
   const F = ({ k, l, type = "text", full }: { k: keyof Settings; l: string; type?: string; full?: boolean }) => <label className={full ? "col-span-full" : ""}><span className="label">{l}</span><input className="field" type={type} name={k} defaultValue={String(s[k] ?? "")} /></label>;
-  return <Form action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">{F({ k: "street", l: "Rue et numéro", full: true })}{F({ k: "zip", l: "Code postal" })}{F({ k: "city", l: "Ville" })}{F({ k: "phone", l: "Téléphone et WhatsApp", type: "tel" })}{F({ k: "instagram", l: "Instagram" })}{F({ k: "email", l: "E-mail (reçoit les demandes)", type: "email", full: true })}</Form>;
+  return <Form live action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">{F({ k: "street", l: "Rue et numéro", full: true })}{F({ k: "zip", l: "Code postal" })}{F({ k: "city", l: "Ville" })}{F({ k: "phone", l: "Téléphone et WhatsApp", type: "tel" })}{F({ k: "instagram", l: "Instagram" })}{F({ k: "email", l: "E-mail (reçoit les demandes)", type: "email", full: true })}</Form>;
 }
 export function LegalForm({ s }: { s: Settings }) {
   return (
-    <Form action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">
+    <Form live action={saveSettings} submit="Enregistrer" className="grid grid-cols-2 gap-5">
       <label className="col-span-full"><span className="label">Raison sociale ou nom complet</span><input className="field" name="legal_name" defaultValue={s.legal_name} /></label>
       <label><span className="label">Numéro IDE</span><input className="field" name="ide" placeholder="CHE-000.000.000" defaultValue={s.ide} /></label>
       <label><span className="label">TVA (%)</span><input className="field" name="vat_rate" inputMode="decimal" defaultValue={s.vat_rate} /></label>
@@ -115,7 +115,7 @@ export function LegalForm({ s }: { s: Settings }) {
 }
 export function MessagesForm({ s }: { s: Settings }) {
   return (
-    <Form action={saveSettings} submit="Enregistrer les messages" className="grid gap-5">
+    <Form live action={saveSettings} submit="Enregistrer les messages" className="grid gap-5">
       <label><span className="label">Confirmation, objet</span><input className="field" name="confirm_subject" defaultValue={s.confirm_subject} /></label>
       <label><span className="label">Confirmation, message</span><textarea className="field min-h-60" name="confirm" defaultValue={s.confirm} /></label>
       <label><span className="label">Rappel, objet</span><input className="field" name="reminder_subject" defaultValue={s.reminder_subject} /></label>

@@ -1,15 +1,18 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { State } from "@/app/admin/actions";
 
 /** Formulaire d'admin : bouton, message de retour, fermeture après succès. */
-export function Form({ action, submit, children, className = "", onDone, small }: { action: (s: State, f: FormData) => Promise<State>; submit: string; children: React.ReactNode; className?: string; onDone?: () => void; small?: boolean }) {
+export function Form({ action, submit, children, className = "", onDone, small, live }: { action: (s: State, f: FormData) => Promise<State>; submit: string; children: React.ReactNode; className?: string; onDone?: () => void; small?: boolean; live?: boolean }) {
   const [state, run, pending] = useActionState(action, null);
   const cb = useRef(onDone);
   cb.current = onDone;
-  useEffect(() => { if (state?.ok) cb.current?.(); }, [state]);
+  const form = useRef<HTMLFormElement>(null), dirty = useRef(false);
+  useEffect(() => { if (state?.ok) { dirty.current = false; cb.current?.(); } }, [state]);
+  // Une valeur changée depuis un autre appareil s'affiche ici, sauf si l'on est en train d'écrire.
+  useEffect(() => { if (live && !dirty.current && !pending) form.current?.reset(); });
   return (
-    <form action={run} className={className}>
+    <form ref={form} className={className} onInput={() => { dirty.current = true; }} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }}>
       {children}
       <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
         <button className={`btn btn-primary ${small ? "btn-xs" : "btn-sm"}`} disabled={pending}>{pending ? "Un instant" : submit}</button>

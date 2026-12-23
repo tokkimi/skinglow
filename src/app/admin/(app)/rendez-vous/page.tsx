@@ -26,7 +26,7 @@ export default async function Agenda({ searchParams }: PageProps<"/admin/rendez-
       {waiting.length > 0 && <section className="up mt-8 p-6"><h2 className="t3">Demandes à confirmer</h2><ul className="mt-2">{waiting.map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <h2 className="t3">Du {shortDay(monday)} au {shortDay(addDays(monday, 6))}<span className="small ml-3 font-sans">{total} rendez-vous{linked ? ", synchronisé avec Google" : ""}</span></h2>
-        <div className="grid grid-cols-3 gap-3">{[["Avant", -7], ["Cette semaine", 0], ["Après", 7]].map(([l, d]) => <Link key={l} href={`/admin/rendez-vous?semaine=${d ? addDays(monday, d as number) : t}`} className="pick h-11 w-[6.6rem] text-[0.875rem]">{l}</Link>)}</div>
+        <div className="grid w-full grid-cols-3 gap-3 sm:w-auto">{[["Avant", -7], ["Cette semaine", 0], ["Après", 7]].map(([l, d]) => <Link key={l} href={`/admin/rendez-vous?semaine=${d ? addDays(monday, d as number) : t}`} className="pick h-11 text-center sm:w-[6.6rem] text-[0.875rem]">{l}</Link>)}</div>
       </div>
       <div className="mt-6 hidden grid-cols-7 gap-3 lg:grid">
         {week.map(({ day, list }) => (

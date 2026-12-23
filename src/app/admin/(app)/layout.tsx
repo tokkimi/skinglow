@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/admin/actions";
 import { AdminNav } from "@/components/admin/nav";
+import { Sync } from "@/components/admin/sync";
 import { requireAdmin } from "@/lib/auth";
 import { db, DEMO, type Appointment } from "@/lib/db";
 
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="flex items-center gap-5 text-[0.9375rem]"><Link href="/" className="link">Voir le site</Link>{!DEMO && <form action={logout}><button className="link">Déconnexion</button></form>}</div>
       </header>
       {DEMO && <p className="no-print mb-6 rounded-[1rem] bg-sand px-5 py-3 text-[0.9375rem]"><strong className="font-medium">Démonstration.</strong> Les clientes et les chiffres sont fictifs, et rien n’est conservé. Le vrai suivi démarre dès que la base de données est branchée.</p>}
+      <Sync />
       <AdminNav waiting={waiting} />
       <main className="pt-10">{children}</main>
     </div>

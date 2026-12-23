@@ -46,6 +46,13 @@
   --font-title: "Gilda Display", Georgia, serif;
 }
 
+/* Téléphone : la page ne glisse jamais sur le côté et ne zoome pas au toucher. */
+html, body { overflow-x: clip; max-width: 100%; overscroll-behavior-x: none; }
+html { touch-action: pan-y pinch-zoom; }
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+.rail, .overflow-x-auto { touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+/* 16 px au minimum : en dessous, iPhone zoome dans le champ. */
+input, select, textarea { font-size: max(16px, 1rem) !important; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 6rem; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 ::selection { background: var(--sand); }
