@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 
-/** Vrai tant que la base n'est pas branchée : l'admin montre alors des données fictives. */
-export const DEMO = !(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.APP_SECRET);
+/** Vrai tant que les tables ne sont pas installées (DB_READY=1) : l'admin montre alors des données fictives. */
+export const DEMO = !(process.env.DB_READY === "1" && process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.APP_SECRET);
 
 type Table = "settings" | "admin" | "soins" | "accounts" | "clients" | "appointments" | "invoices" | "expenses" | "events";
 type Op = "list" | "insert" | "update" | "upsert" | "delete" | "stats";
