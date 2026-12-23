@@ -55,7 +55,7 @@ export type Client = { id: string; account_id: string | null; first_name: string
 export type ApptStatus = "demande" | "confirme" | "honore" | "annule" | "absent";
 export type Appointment = {
   id: string; client_id: string; account_id: string | null; soins: string[]; starts_at: string | null; duration: number; preference: string;
-  status: ApptStatus; note: string; message: string; source: "site" | "scan" | "admin"; reminded_at: string | null; confirmed_at: string | null; remind_by: "whatsapp" | "email"; google_event_id: string; created_at: string;
+  status: ApptStatus; note: string; message: string; source: "site" | "scan" | "admin"; reminded_at: string | null; confirmed_at: string | null; seen_at?: string | null; remind_by: "whatsapp" | "email"; google_event_id: string; created_at: string;
 };
 export type InvoiceLine = { label: string; qty: number; price: number };
 export type Invoice = {

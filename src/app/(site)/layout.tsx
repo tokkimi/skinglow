@@ -17,8 +17,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Header phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
         <main id="contenu">{children}</main>
         <Footer />
+        <Bubble phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
       </SoinsProvider>
-      <Bubble phone={s.phone} tel={tel(s)} whatsapp={whatsapp(s, "Bonjour, ")} instagram={instagram(s)} />
       <Suspense><Tracker /></Suspense>
     </>
   );

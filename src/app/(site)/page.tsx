@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookLink } from "@/components/site/book-link";
 import { CameraLink } from "@/components/site/camera-link";
 import { Photo } from "@/components/site/photo";
 import { Ribbon } from "@/components/site/ribbon";
@@ -30,7 +31,7 @@ export default async function Home() {
               <h2 className="t1">Korean Glass Skin</h2>
               <p className="lead mx-auto mt-4">{star.principe}</p>
               <div className="mt-6 flex justify-center"><Steps etapes={star.etapes} soin={star.id} /></div>
-              <Link href={`/rendez-vous?soins=${star.id}`} className="btn mt-7">Réserver ce soin</Link>
+              <BookLink ids={[star.id]} className="btn mt-7">Réserver ce soin</BookLink>
             </div>
           </div>
         </section>

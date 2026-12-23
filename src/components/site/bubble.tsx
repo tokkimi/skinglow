@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { BookLink } from "./book-link";
 import { Calendar, Instagram, Phone, Whatsapp } from "./icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -44,7 +44,7 @@ export function Bubble({ phone, tel, whatsapp, instagram }: { phone: string; tel
           <a className={item} href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram /></a>
           <a className={item} href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Whatsapp /></a>
           <a className={item} href={tel} aria-label={`Appeler le ${phone}`}><Phone /></a>
-          <Link className={item} href="/rendez-vous" aria-label="Prendre rendez-vous"><Calendar /></Link>
+          <BookLink className={item} aria-label="Prendre rendez-vous" onClick={() => setOpen(false)}><Calendar /></BookLink>
         </div>
       )}
       <button

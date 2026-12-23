@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { saveLists } from "@/app/(site)/mon-espace/actions";
 import type { SoinPublic } from "@/lib/settings";
+import { BookLink } from "./book-link";
+import { BookingDialog } from "./booking";
 import { Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
@@ -11,7 +13,7 @@ import { Steps } from "./steps";
 
 export const MAX_CART = 5;
 type Lists = { wishlist: string[]; cart: string[] };
-type Ctx = Lists & { soins: SoinPublic[]; ready: boolean; open: (id: string) => void; opened: boolean; wish: (id: string) => void; basket: (id: string) => void; clear: () => void; sync: () => void; forget: () => void };
+type Ctx = Lists & { soins: SoinPublic[]; ready: boolean; open: (id: string) => void; opened: boolean; wish: (id: string) => void; basket: (id: string) => void; clear: () => void; sync: () => void; forget: () => void; reserve: (ids: string[]) => void; booked: (ids: string[]) => void };
 const C = createContext<Ctx | null>(null);
 export const useSoins = () => useContext(C)!;
 const KEY = "sg-listes";
@@ -22,6 +24,7 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
   const [lists, setLists] = useState<Lists>({ wishlist: [], cart: [] });
   const [ready, setReady] = useState(false);
   const [id, setId] = useState<string | null>(null);
+  const [booking, setBooking] = useState<string[] | null>(null);
   const now = useRef(lists);
   const path = usePathname();
 
@@ -44,20 +47,23 @@ export function SoinsProvider({ soins, children }: { soins: SoinPublic[]; childr
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [read]);
-  useEffect(() => setId(null), [path]);
+  useEffect(() => { setId(null); setBooking(null); }, [path]);
 
   const change = (l: Lists) => { put(l); if (logged()) void saveLists(l).catch(() => {}); };
   const flip = (a: string[], x: string) => (a.includes(x) ? a.filter((y) => y !== x) : [...a, x]);
   const wish = (x: string) => change({ ...now.current, wishlist: flip(now.current.wishlist, x) });
   const basket = (x: string) => { if (now.current.cart.includes(x) || now.current.cart.length < MAX_CART) change({ ...now.current, cart: flip(now.current.cart, x) }); };
   const clear = () => change({ ...now.current, cart: [] });
+  const reserve = (ids: string[]) => { setId(null); setBooking(ids); };
+  const booked = (ids: string[]) => change({ wishlist: now.current.wishlist.filter((x) => !ids.includes(x)), cart: now.current.cart.filter((x) => !ids.includes(x)) });
   const forget = () => put({ wishlist: [], cart: [] });
   const s = soins.find((x) => x.id === id);
 
   return (
-    <C.Provider value={{ ...lists, soins, ready, open: setId, opened: Boolean(s), wish, basket, clear, sync: read, forget }}>
+    <C.Provider value={{ ...lists, soins, ready, open: setId, opened: Boolean(s || booking), wish, basket, clear, sync: read, forget, reserve, booked }}>
       {children}
       {s && <Fiche s={s} close={() => setId(null)} />}
+      {booking && <BookingDialog ids={booking} close={() => setBooking(null)} />}
       {ready && lists.cart.length > 0 && !/^\/(mon-espace|rendez-vous)/.test(path) && (
         <Link href="/mon-espace?vue=panier" className="no-print fixed bottom-[1.375rem] left-[1.125rem] z-30 flex h-[3.625rem] items-center gap-3 rounded-full bg-bg pl-5 pr-6 text-[0.8125rem] font-medium" style={{ boxShadow: "0 14px 34px rgba(69,34,15,.2)" }}>
           <Bag />{lists.cart.length} soin{lists.cart.length > 1 ? "s" : ""}
@@ -92,7 +98,7 @@ function Fiche({ s, close }: { s: SoinPublic; close: () => void }) {
           </dl>
           <Link href={`/soins/${s.id}`} className="link mt-5 block w-fit text-[0.8125rem] text-muted">Tout savoir sur ce soin</Link>
           <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 grid grid-cols-2 gap-3 bg-bg/95 px-6 pb-6 pt-4 backdrop-blur-sm sm:-mx-9 sm:-mb-9 sm:px-9 sm:pb-8">
-            <Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary col-span-2">Prendre rendez-vous</Link>
+            <BookLink ids={[s.id]} className="btn btn-primary col-span-2">Prendre rendez-vous</BookLink>
             <button type="button" className="btn !px-2" aria-pressed={loved} onClick={() => wish(s.id)}><span className={loved ? "text-cocoa" : ""}><Heart on={loved} /></span>{loved ? "Dans ma wishlist" : "Ma wishlist"}</button>
             <button type="button" className="btn !px-2" aria-pressed={inCart} disabled={full} onClick={() => basket(s.id)}><Bag />{inCart ? "Dans le panier" : full ? "Panier complet" : "Panier"}</button>
           </div>

@@ -127,6 +127,12 @@ export async function setStatus(id: string, status: ApptStatus) {
   await push(id);
   done();
 }
+/** La gérante a vu les nouveaux rendez-vous. */
+export async function markSeen(ids: string[]) {
+  await requireAdmin();
+  for (const id of ids.slice(0, 100)) await db.update<Appointment>("appointments", { id, seen_at: new Date().toISOString() });
+  done();
+}
 export async function disconnectGoogle() { await requireAdmin(); await disconnect(); done(); }
 /** Envoie l'e-mail relu à l'écran, ou note seulement le rappel fait depuis la messagerie. */
 export async function notify(id: string, kind: "confirme" | "rappel", mail: { subject: string; text: string } | null): Promise<State> {

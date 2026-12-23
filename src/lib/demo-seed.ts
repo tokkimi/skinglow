@@ -30,7 +30,7 @@ export async function seed(write: Write) {
     for (let j = 0; j < n; j++) {
       const c = Math.floor(rnd() * clients.length), s = Math.floor(rnd() * care.length);
       const status = d < 0 ? (rnd() < 0.93 ? "honore" : "absent") : "confirme";
-      const a = (await write("insert", "appointments", { client_id: clients[c], soins: [care[s]], starts_at: toInstant(day, `${10 + j * 2}:${rnd() < 0.5 ? "00" : "30"}`), duration: 60, status, source: rnd() < 0.4 ? "scan" : "site", remind_by: rnd() < 0.6 ? "whatsapp" : "email" })) as { id: string };
+      const a = (await write("insert", "appointments", { client_id: clients[c], soins: [care[s]], starts_at: toInstant(day, `${10 + j * 2}:${rnd() < 0.5 ? "00" : "30"}`), duration: 60, status, source: rnd() < 0.4 ? "scan" : "site", seen_at: new Date().toISOString(), remind_by: rnd() < 0.6 ? "whatsapp" : "email" })) as { id: string };
       if (status === "honore") {
         const paid = d < -4 || rnd() < 0.6;
         await write("insert", "invoices", { client_id: clients[c], appointment_id: a.id, date: day, due: addDays(day, 10), lines: [{ label: SOIN[care[s]], qty: 1, price: price[s] }], total: price[s], status: paid ? "payee" : "a_payer", paid_at: paid ? day : null, method: paid ? ["TWINT", "Carte", "Espèces"][k++ % 3] : "" });

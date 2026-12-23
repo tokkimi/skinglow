@@ -7,7 +7,12 @@ import { FaceMeshOverlay } from "./scan/face-mesh-overlay";
 import { FaceScanCapture } from "./scan/face-scan-capture";
 import { FaceScanMarkerOverlay } from "./scan/face-scan-marker-overlay";
 import { Check, ShieldCheck } from "lucide-react";
-import { CameraIcon } from "./site/icons";
+import { BookLink } from "./site/book-link";
+import { heures } from "./site/booking";
+import { CameraIcon, Close, Heart } from "./site/icons";
+import { MAX_CART, SoinLink, useSoins } from "./site/soins-provider";
+import { SOINS } from "@/content/soins";
+import { chf } from "@/lib/dates";
 import { Photo } from "./site/photo";
 import { SkinScoreRing } from "./scan/skin-score";
 import { SCAN as t } from "@/content/skin-scan";
@@ -153,73 +158,118 @@ function Face({ shot, markers, modules, only, className }: { shot: Shot; markers
 
 const etat = (m: ModuleFinding) => (!m.observable ? "Non visible" : { low: "Équilibré", medium: "À surveiller", attention: "Priorité" }[m.severity]);
 
+/** Le bilan : une zone par écran, avec ses soins juste dessous. */
 function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: Shot; markers: FaceScanMarker[]; visible: string[]; again: () => void }) {
-  const list = React.useMemo(() => MODULES.map((id) => a.modules.find((m) => m.id === id)!).filter(Boolean).sort((x, y) => Number(y.flagged) - Number(x.flagged) || y.score - x.score), [a]);
   const reco = React.useMemo(() => recommend(a, visible), [a, visible]);
-  const [id, setId] = React.useState(list[0].id);
-  const [chosen, setChosen] = React.useState<string[]>([]);
-  const m = list.find((x) => x.id === id)!;
-  const copy = t.modules[m.id];
-  const noter = () => { try { sessionStorage.setItem("sg-scan", reco.flagged.slice(0, 5).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")); } catch {} };
-  const href = `/rendez-vous${chosen.length ? `?soins=${chosen.join(",")}` : ""}`;
+  const zones = reco.flagged;
+  const calm = React.useMemo(() => MODULES.map((id) => a.modules.find((m) => m.id === id)!).filter((m) => m && !zones.includes(m)), [a, zones]);
+  const pages = zones.length + 1;
+  const [at, setAt] = React.useState(0);
+  const rail = React.useRef<HTMLDivElement>(null);
+  const go = (i: number) => { const el = rail.current; if (el) el.scrollTo({ left: Math.max(0, Math.min(pages - 1, i)) * el.clientWidth, behavior: "smooth" }); };
+  React.useEffect(() => { try { sessionStorage.setItem("sg-scan", zones.slice(0, 5).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")); } catch {} }, [zones]);
 
   return (
-    <>
-      <div className="grid items-center gap-9 lg:grid-cols-[26rem_1fr] lg:gap-16">
-        <div className="up p-3"><Face shot={shot} markers={markers} modules={a.modules.filter((x) => x.flagged)} className="aspect-square rounded-[1.15rem]" /></div>
-        <div>
-          <div className="flex items-center gap-6">
-            <h1 className="t1 ">Votre bilan peau</h1>
-            <SkinScoreRing score={a.overallScore} size={92} />
-          </div>
-          <p className="lead mt-5 !max-w-xl">{a.summary || (a.overallScore >= 75 ? t.summaryGood : a.overallScore >= 50 ? t.summaryOk : t.summaryAttention)}</p>
-          {a.skinType && <p className="mt-4"><span className="font-medium">{t.skinTypes[a.skinType]}</span> <span className="text-muted">en apparence, à confirmer en cabine</span></p>}
-          <button type="button" onClick={again} className="btn btn-sm mt-6">Refaire une photo</button>
-        </div>
+    <div className="mx-auto max-w-[60rem]">
+      <div className="flex items-center justify-center gap-5 text-center">
+        <div><h1 className="t2">Votre bilan peau</h1>{a.skinType && <p className="small mt-1">{t.skinTypes[a.skinType]} en apparence</p>}</div>
+        <SkinScoreRing score={a.overallScore} size={76} />
       </div>
-      {a.referral && <div className="mt-9 rounded-[1.25rem] border border-danger/40 p-6"><h2 className="font-medium text-danger">{t.medicalReferralTitle}</h2><p className="mt-1 text-ink-soft">{a.referral}</p></div>}
+      <p className="mx-auto mt-4 max-w-[34rem] text-center text-ink-soft">{a.summary || (a.overallScore >= 75 ? t.summaryGood : a.overallScore >= 50 ? t.summaryOk : t.summaryAttention)}</p>
+      {a.referral && <div className="mx-auto mt-6 max-w-[34rem] rounded-[1.25rem] border border-danger/40 p-5"><h2 className="font-medium text-danger">{t.medicalReferralTitle}</h2><p className="mt-1 text-ink-soft">{a.referral}</p></div>}
+      {reco.calme && !reco.avis && <p className="mx-auto mt-4 max-w-[34rem] text-center text-ink-soft">Votre peau montre des signes de sensibilité : on l’apaise d’abord. Peeling, lame et aiguilles attendront.</p>}
 
-      <h2 className="t2 mt-20">Point par point</h2>
-      <div className="mt-8 grid gap-9 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
-        <div className="grid auto-rows-fr grid-cols-2 gap-4 self-start sm:grid-cols-3 lg:grid-cols-2">
-          {list.map((x) => (
-            <button key={x.id} type="button" aria-pressed={x.id === id} onClick={() => setId(x.id)} className="pick min-h-[4.75rem] !flex-col !items-start !justify-center px-4 py-3 !text-left">
-              <span className=" font-medium">{t.modules[x.id].name}</span>
-              <span className={`mt-1 text-sm ${x.flagged && x.severity === "attention" ? "text-cocoa" : "text-muted"}`}>{etat(x)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="up self-start p-6 sm:p-8" aria-live="polite">
-          {m.flagged && <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="mb-6 aspect-[4/3] rounded-[1.15rem]" />}
-          <h3 className="t3 !text-[1.375rem]">{copy.name}</h3>
-          <p className="mt-2 text-ink-soft">{!m.observable ? t.moduleNotAssessable : m.note || (m.flagged ? t.modulePriorityFallback : t.noConcern)}</p>
-          {m.observable && <span className="in mt-5 block h-3.5 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>}
-          <h4 className="mt-7 font-medium">Vos gestes au quotidien</h4>
-          <ul className="mt-1 text-ink-soft">{t.dailyActions[m.id].map((x) => <li key={x} className="border-b border-line py-3 last:border-0">{x}</li>)}</ul>
-        </div>
-      </div>
+      {pages > 1 && <Balls count={pages} at={at} go={go} names={[...zones.map((m) => t.modules[m.id].name), "Le reste de votre peau"]} />}
 
-      <h2 className="t2 mt-20">{reco.avis ? "Un avis d’abord" : "Les soins qui vous correspondent"}</h2>
-      {reco.avis && <p className="lead mt-4">Mieux vaut montrer ce point à un dermatologue avant un soin esthétique. Skin Glow reste disponible pour en parler avec vous.</p>}
-      {reco.calme && !reco.avis && <p className="lead mt-4">Votre peau montre des signes de sensibilité. On l’apaise d’abord : peeling, lame et aiguilles attendront.</p>}
-      {!reco.flagged.length && !reco.avis && <p className="lead mt-4">Votre peau est en bel équilibre. Un soin d’entretien suffit à garder son éclat.</p>}
-      <ul className="mt-9 grid gap-7 md:grid-cols-2">
-        {reco.soins.map(({ soin, pour }) => {
-          const on = chosen.includes(soin.id);
-          return (
-            <li key={soin.id} className="up flex flex-col p-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-5">
-              <Photo src={soin.image} pos={soin.pos} sizes="(min-width: 640px) 10rem, 90vw" className="aspect-[4/2.6] w-full rounded-[1.15rem] sm:aspect-auto sm:h-full" />
-              <div className="flex flex-col p-3 sm:pl-0">
-                <h3 className="t3">{soin.nom}</h3>
-                <p className="mb-4 mt-2  text-ink-soft">{pour.length ? `Pour ${pour.slice(0, 3).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")}. ` : ""}{soin.court}</p>
-                <button type="button" aria-pressed={on} onClick={() => setChosen(on ? chosen.filter((x) => x !== soin.id) : [...chosen, soin.id])} className="pick mt-auto h-12 !rounded-full text-[0.8125rem]">{on ? "Ajouté à ma demande" : "Ajouter à ma demande"}</button>
+      <div ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="zones -mx-[1.375rem] flex snap-x snap-mandatory overflow-x-auto lg:mx-0" role="group" aria-label="Zones de votre visage">
+        {zones.map((m, i) => (
+          <section key={m.id} aria-label={t.modules[m.id].name} inert={i !== at} className="w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
+            <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
+              <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
+              <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
+                <div className="flex items-baseline justify-between gap-4"><h2 className="t2">{t.modules[m.id].name}</h2><span className="shrink-0 text-[0.8125rem] text-cocoa">{etat(m)}</span></div>
+                <span className="in mt-3 block h-3 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>
+                <p className="mt-4 text-ink-soft">{m.note || t.modulePriorityFallback}</p>
+                <Remedes m={m} visible={visible} calme={reco.calme} avis={reco.avis} />
+                <details className="mt-5 border-t border-line pt-3"><summary className="link w-fit text-[0.8125rem] text-muted">Mes gestes au quotidien</summary><ul className="mt-2 text-ink-soft">{t.dailyActions[m.id].map((x) => <li key={x} className="border-b border-line py-2.5 last:border-0">{x}</li>)}</ul></details>
               </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-10 flex flex-col gap-4 sm:flex-row"><Link href={href} onClick={noter} className="btn btn-primary">{chosen.length ? "Continuer vers le rendez-vous" : "Prendre rendez-vous"}</Link><Link href="/soins" className="btn">Voir tous les soins</Link></div>
-      <p className="small mt-8 max-w-2xl">Ce bilan est une lecture cosmétique faite à partir d’une seule photo. Il est confirmé en cabine et ne remplace pas un avis médical.</p>
+            </div>
+          </section>
+        ))}
+        <section aria-label="Le reste de votre peau" inert={at !== pages - 1} className="w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
+          <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
+            <Face shot={shot} markers={[]} modules={[]} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
+            <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
+              <h2 className="t2">{zones.length ? "Le reste de votre peau" : "Une peau en équilibre"}</h2>
+              <ul className="mt-4">{calm.map((m) => <li key={m.id} className="flex justify-between gap-4 border-b border-line py-2 last:border-0"><span>{t.modules[m.id].name}</span><span className="text-muted">{etat(m)}</span></li>)}</ul>
+              {!zones.length && !reco.avis && reco.soins[0] && <SoinCard id={reco.soins[0].soin.id} />}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <Recap avis={reco.avis} />
+      <button type="button" onClick={again} className="link mx-auto mt-8 block text-muted">Refaire une photo</button>
+      <p className="small mx-auto mt-4 max-w-[34rem] text-center">Lecture cosmétique faite à partir d’une seule photo. Elle ne remplace pas un avis médical.</p>
+    </div>
+  );
+}
+
+/** Les boules invitent à passer à la zone suivante : celle qui vient rebondit. */
+function Balls({ count, at, go, names }: { count: number; at: number; go: (i: number) => void; names: string[] }) {
+  return (
+    <div className="mt-6 flex items-end justify-center gap-0.5" aria-label="Changer de zone" role="group">
+      {names.slice(0, count).map((n, i) => (
+        <button key={n} type="button" onClick={() => go(i)} aria-label={n} aria-current={i === at ? "step" : undefined} className="grid h-14 w-9 place-items-end justify-center">
+          <span className={`ball-box ball-sm ${i === at ? "" : i === at + 1 || (at === count - 1 && i === 0) ? "" : "ball-rest"} ${i === at ? "ball-on ball-rest" : ""}`} aria-hidden="true"><span className="ball" /><span className="ball-shadow" /></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Remedes({ m, visible, calme, avis }: { m: ModuleFinding; visible: string[]; calme: boolean; avis: boolean }) {
+  if (avis) return <p className="mt-5 border-t border-line pt-4 text-ink-soft">Montrez d’abord ce point à un dermatologue. Skin Glow reste disponible pour en parler avec vous.</p>;
+  const list = SOINS.filter((s) => visible.includes(s.id) && s.cible[m.id] && !(calme && s.intensif)).sort((x, y) => (y.cible[m.id] ?? 0) - (x.cible[m.id] ?? 0)).slice(0, 2);
+  return (
+    <>
+      <h3 className="mt-5 border-t border-line pt-4 font-medium">{list.length > 1 ? "Les soins pour cette zone" : "Le soin pour cette zone"}</h3>
+      {list.length ? list.map((s) => <SoinCard key={s.id} id={s.id} />) : <p className="mt-2 text-ink-soft">Un avis en cabine s’impose avant tout soin sur cette zone.</p>}
     </>
+  );
+}
+
+function SoinCard({ id }: { id: string }) {
+  const { soins, wishlist, wish } = useSoins();
+  const s = soins.find((x) => x.id === id), on = wishlist.includes(id);
+  if (!s) return null;
+  return (
+    <div className="mt-4">
+      <SoinLink id={id} className="grid grid-cols-[5.25rem_1fr] items-center gap-4">
+        <Photo src={s.image} pos={s.pos} sizes="6rem" className="aspect-square w-full rounded-[1rem]" />
+        <span><span className="t3 block">{s.nom}</span><span className="small mt-0.5 block">{s.court}</span></span>
+      </SoinLink>
+      <button type="button" aria-pressed={on} onClick={() => wish(id)} className="btn mt-3 w-full"><span className={on ? "text-cocoa" : ""}><Heart on={on} /></span>{on ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button>
+    </div>
+  );
+}
+
+/** Tous les soins retenus, réservables en une fois. */
+function Recap({ avis }: { avis: boolean }) {
+  const { soins, wishlist, wish, ready } = useSoins();
+  const list = wishlist.map((id) => soins.find((s) => s.id === id)).filter((s) => s != null);
+  if (!ready || avis) return null;
+  const min = list.every((s) => s.duration) ? list.reduce((n, s) => n + s.duration!, 0) : 0, priced = list.every((s) => s.price != null);
+  return (
+    <section className="up mx-auto mt-2 max-w-[34rem] p-5 sm:p-8" aria-live="polite">
+      <h2 className="t2 text-center !text-[1.5rem]">Ma wishlist</h2>
+      {list.length ? (
+        <>
+          <ul className="mt-4">{list.map((s) => <li key={s.id} className="flex items-center gap-4 border-b border-line py-3 last:border-0"><Photo src={s.image} pos={s.pos} sizes="4rem" className="size-14 shrink-0 rounded-[0.9rem]" /><span className="grow">{s.nom}</span>{s.duration ? <span className="small shrink-0">{heures(s.duration)}</span> : null}<button type="button" aria-label={`Retirer ${s.nom}`} onClick={() => wish(s.id)} className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Close /></button></li>)}</ul>
+          {(min > 0 || priced) && <p className="flex justify-between border-t border-line pt-3 font-medium"><span>{min ? heures(min) : "Total"}</span>{priced && <span>{chf(list.reduce((n, s) => n + (s.promo ?? s.price!), 0))}</span>}</p>}
+          <BookLink ids={list.slice(0, MAX_CART).map((s) => s.id)} className="btn btn-primary mt-6 w-full">Prendre rendez-vous</BookLink>
+        </>
+      ) : <p className="mt-3 text-center text-ink-soft">Ajoutez les soins qui vous plaisent, vous les réserverez ici en une fois.</p>}
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BookLink } from "@/components/site/book-link";
 import { Photo } from "@/components/site/photo";
 import { Price } from "@/components/site/price";
 import { Steps } from "@/components/site/steps";
@@ -32,7 +33,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
           <h1 className="t1 mt-4">{s.nom}</h1>
           <p className="lead mt-5">{s.texte}</p>
           <Price s={s} className="mt-4" />
-          <div className="mt-7 flex items-center gap-4"><Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary max-sm:grow">Prendre rendez-vous</Link><WishButton id={s.id} className="!size-[2.875rem] shadow-[var(--up-sm)]" /></div>
+          <div className="mt-7 flex items-center gap-4"><BookLink ids={[s.id]} className="btn btn-primary max-sm:grow">Prendre rendez-vous</BookLink><WishButton id={s.id} className="!size-[2.875rem] shadow-[var(--up-sm)]" /></div>
         </div>
       </section>
       <section className="section border-t border-line bg-white">
@@ -56,7 +57,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
         <dl className="mt-14 grid gap-x-14 border-t border-line md:grid-cols-3">
           {[["Rythme conseillé", s.rythme], ["Après le soin", s.apres], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-line pt-6 max-md:border-b max-md:pb-6"><dt className="font-medium">{t}</dt><dd className="mt-1.5 text-ink-soft">{d}</dd></div>)}
         </dl>
-        <Link href={`/rendez-vous?soins=${s.id}`} className="btn btn-primary mt-12 max-sm:w-full">Réserver ce soin</Link>
+        <BookLink ids={[s.id]} className="btn btn-primary mt-12 max-sm:w-full">Réserver ce soin</BookLink>
       </section>
       {next.length > 0 && (
         <section className="wrap border-t border-line pb-24 pt-16">

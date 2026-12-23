@@ -1,5 +1,5 @@
+import { BookLink } from "@/components/site/book-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CabinetMap } from "@/components/site/cabinet-map";
 import { address, instagram, publicData, tel, whatsapp } from "@/lib/settings";
 import { hasHours } from "@/lib/slots";
@@ -28,7 +28,7 @@ export default async function Contact() {
             <dl className="mt-3">{DAYS.map((d, i) => <div key={d} className="flex justify-between border-b border-line py-2.5"><dt>{d}</dt><dd className="tabular-nums text-ink-soft">{s.hours[i] ? `${s.hours[i]!.from} à ${s.hours[i]!.to}` : "Fermé"}</dd></div>)}</dl>
           </div>
         ) : <p className="mt-8 text-ink-soft">Le cabinet reçoit uniquement sur rendez-vous.</p>}
-        <Link href="/rendez-vous" className="btn btn-primary mt-9 max-sm:w-full">Prendre rendez-vous</Link>
+        <BookLink className="btn btn-primary mt-9 max-sm:w-full">Prendre rendez-vous</BookLink>
       </div>
       <div className="up self-start p-3 lg:sticky lg:top-28">
         <CabinetMap lat={s.lat} lng={s.lng} exact={Boolean(s.street)} />

@@ -4,6 +4,7 @@ import { logout } from "@/app/admin/actions";
 import { AdminNav } from "@/components/admin/nav";
 import { Sync } from "@/components/admin/sync";
 import { requireAdmin } from "@/lib/auth";
+import { isNew } from "@/lib/new";
 import { db, DEMO, type Appointment } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: "Administration", robots: { index: fa
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const waiting = (await db.list<Appointment>("appointments", { status: "demande" })).length;
+  const all = await db.list<Appointment>("appointments");
+  const waiting = all.filter((a) => a.status === "demande" || isNew(a)).length;
   return (
     <div className="mx-auto w-full max-w-[84rem] px-4 pb-24 sm:px-8">
       <header className="no-print flex h-20 items-center justify-between gap-4">

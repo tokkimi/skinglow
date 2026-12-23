@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AppointmentRow } from "@/components/admin/appointment-row";
+import { SeenButton } from "@/components/admin/seen-button";
+import { isNew } from "@/lib/new";
 import { Bars } from "@/components/admin/bars";
 import { SCAN } from "@/content/skin-scan";
 import { addDays, amount, chf, dayOf, fullDay, longDay, shortDay, today } from "@/lib/dates";
@@ -17,6 +19,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const t = today(), month = t.slice(0, 7);
   const waiting = appts.filter((a) => a.status === "demande").sort((a, b) => a.created_at.localeCompare(b.created_at));
   const next = appts.filter((a) => a.status === "confirme" && a.starts_at && dayOf(a.starts_at) >= t).sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
+  const fresh = appts.filter(isNew).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const tomorrow = next.filter((a) => dayOf(a.starts_at!) === addDays(t, 1) && !a.reminded_at);
   const income = invoices.filter((i) => i.status === "payee" && i.paid_at?.startsWith(month)).reduce((n, i) => n + Number(i.total), 0);
   const due = invoices.filter((i) => i.status === "a_payer").reduce((n, i) => n + Number(i.total), 0);
@@ -43,6 +46,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         <h1 className="t2">Tableau de bord</h1>
         <div className="grid grid-cols-3 gap-3">{[7, 30, 90].map((n) => <Link key={n} href={`/admin?jours=${n}`} aria-current={n === days ? "page" : undefined} className="pick h-11 w-[5.5rem] text-[0.8125rem]">{n} jours</Link>)}</div>
       </div>
+      {fresh.length > 0 && <section className="up mt-8 p-6" role="status"><div className="flex items-center justify-between gap-4"><h2 className="t3">{fresh.length > 1 ? `${fresh.length} nouveaux rendez-vous` : "Nouveau rendez-vous"}</h2><SeenButton ids={fresh.map((a) => a.id)} /></div><ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">{fresh.slice(0, 6).map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
       <dl className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
         {tiles.map(([l, v, d]) => <div key={l} className="up flex flex-col p-5 sm:p-6"><dt className="text-[0.8125rem] text-ink-soft">{l}</dt><dd className="t2 mt-2">{amount(v)}</dd><dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{d}</dd></div>)}
       </dl>

@@ -1,12 +1,12 @@
 "use server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { noms, SOINS } from "@/content/soins";
-import { longDay, toInstant } from "@/lib/dates";
+import { SOINS } from "@/content/soins";
+import { toInstant } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type Client } from "@/lib/db";
 import { currentAccount } from "@/lib/account";
 import { pull } from "@/lib/google";
-import { canMail, sendMail } from "@/lib/mail";
+import { notifyBooking } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { publicData, readSettings } from "@/lib/settings";
 import { hasHours, openDays } from "@/lib/slots";
@@ -45,6 +45,7 @@ export async function book(input: BookingInput): Promise<{ ok: true; ref?: strin
   const h = { headers: await headers() } as unknown as Request;
   if (!rateLimit(`book:${clientIp(h)}`, 5, 3600_000)) return { ok: false, error: "Trop de demandes envoyées. Écrivez-nous sur WhatsApp." };
   const d = parsed.data;
+  if (d.soins.includes("microneedling") && d.soins.length > 1) return { ok: false, error: "Le microneedling se pratique seul. Réservez vos autres soins à une autre date." };
   try {
     const s = await readSettings();
     const duration = await visitLength(d.soins);
@@ -59,13 +60,19 @@ export async function book(input: BookingInput): Promise<{ ok: true; ref?: strin
     // Une fiche déjà connue n'est jamais reliée d'office : seul le cabinet peut le faire.
     const client = (await db.one<Client>("clients", { email })) ?? (await db.insert<Client>("clients", { account_id: me?.id ?? null, first_name: d.first_name, last_name: d.last_name, email, phone: d.phone }));
     const saved = await db.insert<Appointment>("appointments", {
-      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: "demande", source: d.scan ? "scan" : "site",
+      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: exact ? "confirme" : "demande", source: d.scan ? "scan" : "site",
       starts_at: exact ? toInstant(d.day, d.time) : null, preference: exact ? "" : `${d.day}|${d.time}`,
       message: [d.message, d.scan && `Observations du scan : ${d.scan}`, client.phone && client.phone !== d.phone && `Téléphone indiqué : ${d.phone}`].filter(Boolean).join("\n"),
     });
+    // Deux clientes sur le même créneau à la même seconde : la première enregistrée le garde.
+    if (exact) {
+      const from = Date.parse(saved.starts_at!), to = from + saved.duration * 60_000;
+      const rival = (await db.list<Appointment>("appointments")).some((x) => x.id !== saved.id && x.starts_at && (x.status === "confirme" || x.status === "demande") && Date.parse(x.starts_at) < to && Date.parse(x.starts_at) + x.duration * 60_000 > from && (x.created_at < saved.created_at || (x.created_at === saved.created_at && x.id < saved.id)));
+      if (rival) { await db.remove("appointments", saved.id); return { ok: false, error: "Ce créneau vient d’être pris. Choisissez-en un autre." }; }
+    }
     await record(h, "booking");
-    if (canMail() && s.email)
-      await sendMail(s.email, `Demande de rendez-vous : ${d.first_name} ${d.last_name}`, `${noms(d.soins)}\n${longDay(d.day)}, ${d.time}\n${d.phone}\n${d.email}\nRappels : ${d.remind_by === "email" ? "e-mail" : "WhatsApp"}\n\n${d.message}`, d.email).catch((e) => console.error(e));
+    // Rien de ce qui suit ne doit faire échouer un rendez-vous déjà enregistré.
+    await notifyBooking(saved, client, d.phone, s).catch((e) => console.error("notification", e));
     if (me) await db.update<Account>("accounts", { id: me.id, cart: me.cart.filter((x) => !d.soins.includes(x)) });
     return me ? { ok: true } : { ok: true, ref: saved.id };
   } catch (e) {

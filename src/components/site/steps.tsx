@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { BookLink } from "./book-link";
 import { Close } from "./icons";
 import { Price } from "./price";
 import { useSoins } from "./soins-provider";
@@ -37,7 +37,7 @@ export function Steps({ etapes, soin }: { etapes: Etape[]; soin: string }) {
             <h3 id="etape" className="t2 mt-6 !text-[1.5rem]">{e.titre}</h3>
             <p className="mt-3 text-ink-soft">{e.texte}</p>
             {s && <><p className="mt-3 text-ink-soft">{s.principe}</p><p className="mt-4"><span className="block font-medium">Pour quelles peaux</span><span className="text-ink-soft">{s.pour}</span></p><Price s={s} className="mt-4 justify-center" /></>}
-            <Link href={`/rendez-vous?soins=${s?.id ?? soin}`} className="btn mt-7 w-full">Réserver ce soin</Link>
+            <BookLink ids={[s?.id ?? soin]} onClick={() => ref.current?.close()} className="btn mt-7 w-full">Réserver ce soin</BookLink>
           </div>
         )}
       </dialog>

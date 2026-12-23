@@ -5,6 +5,7 @@ import { deleteAccount, openExample, saveProfile, signIn, signOut, signUp } from
 import type { Account, ApptStatus } from "@/lib/db";
 import type { MyAppointment } from "@/lib/account";
 import { addDays, chf, dayOf, longDay, timeOf, today, weekday } from "@/lib/dates";
+import { BookLink } from "./book-link";
 import { Arrow, Bag, Close, Heart } from "./icons";
 import { Photo } from "./photo";
 import { Price } from "./price";
@@ -62,7 +63,8 @@ function Wishlist({ toCart }: { toCart: () => void }) {
           );
         })}
       </ul>
-      {cart.length > 0 && <button type="button" onClick={toCart} className="btn btn-primary mx-auto mt-10 !flex"><Bag />Voir mon panier</button>}
+      <BookLink ids={wishlist.slice(0, MAX_CART)} className="btn btn-primary mx-auto mt-10 !flex w-fit">Prendre rendez-vous</BookLink>
+      {cart.length > 0 && <button type="button" onClick={toCart} className="btn mx-auto mt-4 !flex"><Bag />Voir mon panier</button>}
     </>
   );
 }
@@ -85,7 +87,7 @@ function Panier() {
         ))}
       </ul>
       {(priced || min > 0) && <p className="mt-6 flex justify-between border-t border-line pt-5"><span>{min ? `Environ ${min} min` : "Total"}</span>{priced && <span className="font-medium">{chf(list.reduce((n, s) => n + (s.promo ?? s.price!), 0))}</span>}</p>}
-      <Link href={`/rendez-vous?soins=${cart.join(",")}`} className="btn btn-primary mt-7 w-full">Réserver {list.length > 1 ? `ces ${list.length} soins` : "ce soin"}</Link>
+      <BookLink ids={cart} className="btn btn-primary mt-7 w-full">Réserver {list.length > 1 ? `ces ${list.length} soins` : "ce soin"}</BookLink>
       <p className="small mt-3 text-center">Le règlement se fait au cabinet.</p>
     </div>
   );
@@ -127,7 +129,7 @@ function Agenda({ list, whatsapp }: { list: MyAppointment[]; whatsapp: string })
         <h2 className="t3">{day ? "Ce jour-là" : "À venir"}</h2>
         <ul className="mt-1">{shown.map((r) => <Row key={r.id} r={r} />)}</ul>
         {!shown.length && <p className="mt-3 text-muted">Aucun rendez-vous prévu.</p>}
-        <div className="mt-5 flex flex-wrap gap-3.5"><Link href="/rendez-vous" className="btn btn-primary btn-sm">Prendre rendez-vous</Link>{next.length > 0 && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Déplacer un rendez-vous</a>}</div>
+        <div className="mt-5 flex flex-wrap gap-3.5"><BookLink className="btn btn-primary btn-sm">Prendre rendez-vous</BookLink>{next.length > 0 && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Déplacer un rendez-vous</a>}</div>
         {!day && past.length > 0 && <details className="mt-8 border-t border-line pt-4"><summary className="link w-fit">Mes soins passés</summary><ul className="mt-1">{past.map((r) => <Row key={r.id} r={r} />)}</ul></details>}
       </div>
     </div>
