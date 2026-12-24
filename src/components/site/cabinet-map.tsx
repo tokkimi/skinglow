@@ -6,7 +6,7 @@ export function CabinetMap({ lat, lng, exact }: { lat: number; lng: number; exac
   const x = ((lng + 180) / 360) * n, y = ((1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2) * n;
   const x0 = Math.floor(x) - 2, y0 = Math.floor(y) - 2;
   return (
-    <div role="img" aria-label="Plan du quartier du cabinet Skin Glow à Chêne-Bourg" className="relative aspect-[4/4.4] w-full overflow-hidden rounded-[1.15rem] bg-bg-soft">
+    <div role="group" aria-label="Plan du quartier du cabinet Skin Glow à Chêne-Bourg" className="relative aspect-[4/4.4] w-full overflow-hidden rounded-[1.15rem] bg-bg-soft">
       <div aria-hidden="true" className="absolute left-1/2 top-1/2 grid" style={{ width: SIZE * COLS, gridTemplateColumns: `repeat(${COLS}, ${SIZE}px)`, transform: `translate(${-(x - x0) * SIZE}px, ${-(y - y0) * SIZE}px)`, filter: "grayscale(1) sepia(.22) brightness(1.06) contrast(.86)" }}>
         {Array.from({ length: COLS * ROWS }, (_, i) => (
           // eslint-disable-next-line @next/next/no-img-element

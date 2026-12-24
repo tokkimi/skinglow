@@ -4,7 +4,7 @@ import { Photo } from "@/components/site/photo";
 import { CABINET } from "@/content/photos";
 
 export const revalidate = 600;
-export const metadata: Metadata = { title: "Les soins", description: "Korean Glass Skin, Hydraskin, microneedling, peeling BioRePeel, dermaplaning, drainage lymphatique, Hydralips : les soins de Skin Glow à Genève." };
+export const metadata: Metadata = { title: "Soins du visage à Genève", description: "Korean Glass Skin, Hydraskin, microneedling, BioRePeel, dermaplaning, drainage lymphatique : tous les soins de Skin Glow à Chêne-Bourg, avec tarifs et durées.", alternates: { canonical: "/soins" } };
 
 export default function Soins() {
   return (

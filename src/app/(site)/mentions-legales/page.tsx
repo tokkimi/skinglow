@@ -1,7 +1,7 @@
 import { Legal } from "@/components/site/legal";
 import { address, publicData } from "@/lib/settings";
 export const revalidate = 600;
-export const metadata = { title: "Mentions légales" };
+export const metadata = { title: "Mentions légales", description: "Éditeur, hébergement et propriété intellectuelle du site Skin Glow Geneva.", alternates: { canonical: "/mentions-legales" } };
 export default async function P() {
   const { settings: s } = await publicData();
   return <Legal title="Mentions légales" sections={[

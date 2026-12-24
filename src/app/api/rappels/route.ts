@@ -24,7 +24,8 @@ export async function GET(request: Request) {
     if (!c) continue;
     try {
       if (a.remind_by === "whatsapp" && canWhatsapp() && c.phone) await sendWhatsapp(intl(c.phone), [c.first_name, longDay(day), timeOf(a.starts_at), noms(a.soins)]);
-      else if (a.remind_by === "email" && canMail() && c.email) { const m = rappel(a, c, s); await sendMail(c.email, m.subject, m.text, s.email || undefined, m.extra); }
+      // Sans WhatsApp automatique, le rappel part par e-mail plutôt que pas du tout.
+      else if (canMail() && c.email) { const m = rappel(a, c, s); await sendMail(c.email, m.subject, m.text, s.email || undefined, m.extra); }
       else { manuels++; continue; }
       await db.update<Appointment>("appointments", { id: a.id, reminded_at: new Date().toISOString() });
       envoyes++;

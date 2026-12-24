@@ -1,7 +1,7 @@
 import { Legal } from "@/components/site/legal";
 import { publicData } from "@/lib/settings";
 export const revalidate = 600;
-export const metadata = { title: "Conditions générales de vente" };
+export const metadata = { title: "Conditions générales de vente", description: "Conditions générales de vente des soins de Skin Glow Geneva : réservation, annulation, paiement et cures.", alternates: { canonical: "/cgv" } };
 export default async function P() {
   const { settings: s } = await publicData();
   return <Legal title="Conditions générales de vente" sections={[

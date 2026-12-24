@@ -14,12 +14,14 @@ import { PHOTOS } from "@/content/photos";
 import { carte, SOINS } from "@/content/soins";
 import { chf } from "@/lib/dates";
 import { publicData } from "@/lib/settings";
+import { resume } from "@/lib/site";
+import { DonneesSoin } from "@/components/site/donnees";
 
 export const revalidate = 600;
 export const generateStaticParams = () => carte(SOINS).map((s) => ({ slug: s.id }));
 export async function generateMetadata({ params }: PageProps<"/soins/[slug]">): Promise<Metadata> {
   const { slug } = await params, s = (await publicData()).soins.find((x) => x.id === slug);
-  return s ? { title: `${s.nom} à Genève`, description: `${s.court} ${s.texte}`.slice(0, 155) } : {};
+  return s ? { title: `${s.nom} à Genève`, description: resume(s.court, "Cabinet privé à Chêne-Bourg, réservation en ligne.", s.texte), alternates: { canonical: `/soins/${s.id}` } } : {};
 }
 
 export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
@@ -33,9 +35,10 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
   const next = carte(soins).filter((x) => x.id !== s.id && x.groupe === s.groupe).slice(0, 3);
   return (
     <>
+      <DonneesSoin s={s} zones={zones ?? []} liste={s.cure_de ? { nom: "Les cures", url: "/cures" } : { nom: "Les soins", url: "/soins" }} />
       <section className="wrap grid items-center gap-9 pb-14 pt-6 lg:grid-cols-2 lg:gap-20 lg:py-16">
         <div className="up mx-auto w-full max-w-[27rem] p-3 lg:order-2">
-          <Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 26rem, 92vw" eager className="aspect-[4/5] w-full rounded-[1.15rem]" />
+          <Photo src={s.image} pos={s.pos} alt={`${s.nom} chez Skin Glow, à Genève`} sizes="(min-width: 1024px) 26rem, 92vw" eager className="aspect-[4/5] w-full rounded-[1.15rem]" />
         </div>
         <div>
           <Link href={s.cure_de ? "/cures" : "/soins"} className="link small">{s.cure_de ? "Toutes les cures" : "Tous les soins"}</Link>

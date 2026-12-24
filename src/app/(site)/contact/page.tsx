@@ -6,7 +6,7 @@ import { address, instagram, publicData, tel, whatsapp } from "@/lib/settings";
 import { hasHours } from "@/lib/slots";
 
 export const revalidate = 600;
-export const metadata: Metadata = { title: "Contact", description: "Skin Glow Geneva, cabinet privé à Chêne-Bourg. Téléphone, WhatsApp, Instagram et plan d’accès." };
+export const metadata: Metadata = { title: "Contact et accès à Chêne-Bourg", description: "Skin Glow Geneva, cabinet privé de soins du visage à Chêne-Bourg, près de Genève. Adresse, horaires, téléphone, WhatsApp et plan d’accès.", alternates: { canonical: "/contact" } };
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
 export default async function Contact() {

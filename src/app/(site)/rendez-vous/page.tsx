@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Booking } from "@/components/site/booking";
 import { publicData } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Prendre rendez-vous", description: "Prenez rendez-vous chez Skin Glow, cabinet privé à Chêne-Bourg, Genève." };
+export const metadata: Metadata = { title: "Prendre rendez-vous", description: "Réservez votre soin du visage en ligne chez Skin Glow, cabinet privé à Chêne-Bourg, Genève. Choisissez votre soin, le jour et l’heure.", alternates: { canonical: "/rendez-vous" } };
 
 export default async function RendezVous({ searchParams }: PageProps<"/rendez-vous">) {
   const q = (await searchParams).soins;

@@ -1,7 +1,7 @@
 import { Legal } from "@/components/site/legal";
 import { address, publicData } from "@/lib/settings";
 export const revalidate = 600;
-export const metadata = { title: "Confidentialité" };
+export const metadata = { title: "Confidentialité", description: "Comment Skin Glow Geneva utilise et protège vos données : rendez-vous, compte client et Skin Scanner.", alternates: { canonical: "/confidentialite" } };
 export default async function P() {
   const { settings: s } = await publicData();
   return <Legal title="Confidentialité" sections={[

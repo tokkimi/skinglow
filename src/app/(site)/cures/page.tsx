@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cures } from "@/components/site/cures";
 
 export const revalidate = 600;
-export const metadata: Metadata = { title: "Les cures", description: "Cures de 3 séances à Genève : microneedling, peeling BioRePeel et Hair Restore. Un tarif avantageux et un résultat qui se construit de séance en séance." };
+export const metadata: Metadata = { title: "Cures de soins à Genève", description: "Cures de 3 séances à Genève : microneedling, peeling BioRePeel, Body Peel et Hair Restore. Un tarif avantageux et un résultat qui se construit pas à pas.", alternates: { canonical: "/cures" } };
 
 const ETAPES = [
   ["Vous réservez la première séance", "Choisissez votre cure et votre horaire en ligne, comme pour un soin."],

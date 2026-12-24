@@ -74,7 +74,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
         <Total list={list} className="mx-auto mt-5 max-w-[19rem] border-t border-line pt-4 text-left" />
         <p className="small mt-3">Le règlement se fait au cabinet.</p>
         <address className="in mx-auto mt-6 w-fit px-6 py-4 not-italic">Skin Glow Geneva<br />{data?.address}</address>
-        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}Votre rappel arrivera par {by === "email" ? "e-mail" : "WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
+        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}Votre rappel arrivera par {by === "email" ? "e-mail" : data?.wa ? "WhatsApp" : "e-mail ou WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
         <p className="t3 mt-6">À très vite !</p>
         <div className="mt-7 grid gap-3">
           <Link href="/mon-espace" onClick={onClose} className="btn">{data?.me ? "Voir mes rendez-vous" : "Créer mon espace"}</Link>

@@ -1,5 +1,5 @@
 import { Legal } from "@/components/site/legal";
-export const metadata = { title: "Conditions d’utilisation" };
+export const metadata = { title: "Conditions d’utilisation", description: "Conditions d’utilisation du site Skin Glow Geneva et de son Skin Scanner.", alternates: { canonical: "/cgu" } };
 export default function P() {
   return <Legal title="Conditions d’utilisation" sections={[
     ["Le site", "Ce site présente les soins de Skin Glow Geneva, permet de demander un rendez-vous et propose un outil d’analyse visuelle de la peau, le Skin Scanner. Son accès est gratuit."],

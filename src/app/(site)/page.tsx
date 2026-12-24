@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookLink } from "@/components/site/book-link";
 import { CameraLink } from "@/components/site/camera-link";
@@ -11,6 +12,7 @@ import { AMBIANCE, GLASS, SCANNER } from "@/content/photos";
 import { publicData } from "@/lib/settings";
 
 export const revalidate = 600;
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const { soins } = await publicData();
@@ -63,9 +65,9 @@ export default async function Home() {
       {soins.some((s) => s.cure_de) && <section className="pb-14 lg:pb-20"><CuresRuban /></section>}
 
       <section className="grid gap-y-10 pb-6 sm:grid-cols-3 sm:gap-x-3">
-        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "50% 58%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (
+        {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage.", "Masque de luminothérapie posé sur le visage pendant un soin"], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau.", ""], ["cabine", "50% 58%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg.", "La cabine de soin de Skin Glow, à Chêne-Bourg"]] as const).map(([k, pos, t, d, alt]) => (
           <figure key={k} className="text-center">
-            <div className="decor">{k === "produits" ? <Circadia className="aspect-[3/2] w-full" /> : <Photo src={AMBIANCE[k]} pos={pos} sizes="(min-width: 640px) 34vw, 100vw" className="photo-nette aspect-[3/2] w-full" />}</div>
+            <div className="decor">{k === "produits" ? <Circadia className="aspect-[3/2] w-full" /> : <Photo src={AMBIANCE[k]} alt={alt} pos={pos} sizes="(min-width: 640px) 34vw, 100vw" className="photo-nette aspect-[3/2] w-full" />}</div>
             <figcaption className="mx-auto max-w-[20rem] px-5 pt-5"><h3 className="t3">{t}</h3><p className="mt-1 text-ink-soft">{d}</p></figcaption>
           </figure>
         ))}
