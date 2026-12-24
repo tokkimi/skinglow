@@ -10,7 +10,7 @@ import { isClear } from "@/lib/agenda";
 import { visitUrl } from "@/lib/visit";
 import { toInstant, today } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Fiche, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
-import { disconnect, drop, push } from "@/lib/google";
+import { block, disconnect, drop, push, pushAll, unblock } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { visitLines } from "@/lib/message";
 import { docUrl, sendDoc } from "@/lib/doc";
@@ -69,7 +69,7 @@ export async function saveClient(_: State, f: FormData): Promise<State> {
   const row = { first_name: str(f, "first_name", 60), last_name: str(f, "last_name", 60), email: str(f, "email", 120).toLowerCase(), phone: str(f, "phone", 30), notes: str(f, "notes", 4000) };
   if (!row.first_name && !row.last_name) return { error: "Indiquez un prénom ou un nom." };
   const id = str(f, "id");
-  if (id) { await db.update<Client>("clients", { id, ...row }); done(); return { ok: "Fiche enregistrée." }; }
+  if (id) { await db.update<Client>("clients", { id, ...row }); await pushAll((a) => a.client_id === id); done(); return { ok: "Fiche enregistrée." }; }
   const c = await db.insert<Client>("clients", row);
   done();
   redirect(`/admin/clientes/${c.id}`);
@@ -160,6 +160,19 @@ export async function markSeen(ids: string[]) {
   for (const id of ids.slice(0, 100)) await db.update<Appointment>("appointments", { id, seen_at: new Date().toISOString() });
   done();
 }
+/** Congé ou absence : bloque les créneaux du site et s'affiche dans Google Agenda. */
+export async function blockTime(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const day = str(f, "day", 10), until = str(f, "until", 10) || day, all = f.get("all") === "1", from = str(f, "from", 5), to = str(f, "to", 5);
+  if (![day, until].every((d) => /^\d{4}-\d\d-\d\d$/.test(d))) return { error: "Indiquez le jour." };
+  if (until < day) return { error: "Le dernier jour est avant le premier." };
+  if (!all && ![from, to].every((t) => /^\d\d:\d\d$/.test(t))) return { error: "Indiquez les heures." };
+  if (!all && toInstant(until, to) <= toInstant(day, from)) return { error: "La fin est avant le début." };
+  try { await block(str(f, "title", 80) || "Absence", { day, time: all ? undefined : from }, { day: until, time: all ? undefined : to }); } catch (e) { console.error(e); return { error: "Google Agenda n’a pas répondu. Réessayez dans un instant." }; }
+  done();
+  return { ok: "C’est bloqué." };
+}
+export async function unblockTime(f: FormData) { await requireAdmin(); try { await unblock(str(f, "id", 200)); } catch (e) { console.error(e); } done(); }
 export async function disconnectGoogle() { await requireAdmin(); await disconnect(); done(); }
 /** Envoie l'e-mail relu à l'écran, ou note seulement le rappel fait depuis la messagerie. */
 export async function notify(id: string, kind: "confirme" | "rappel" | "propose" | "annule", mail: { subject: string; text: string } | null): Promise<State> {

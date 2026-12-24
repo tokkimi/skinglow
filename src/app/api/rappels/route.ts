@@ -1,7 +1,7 @@
 import { noms } from "@/content/soins";
 import { addDays, dayOf, longDay, timeOf, today } from "@/lib/dates";
 import { db, DEMO, type Appointment, type Client } from "@/lib/db";
-import { pull } from "@/lib/google";
+import { pull, pushAll } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { rappel } from "@/lib/mails";
 import { intl } from "@/lib/message";
@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   if (!process.env.CRON_SECRET || request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return new Response("Non", { status: 401 });
   if (DEMO) return Response.json({ envoyes: 0 });
   await pull();
+  await pushAll((a) => !a.google_event_id);
   const s = await readSettings(), day = addDays(today(), 1);
   if (!s.auto_reminders) return Response.json({ envoyes: 0 });
   let envoyes = 0, manuels = 0;

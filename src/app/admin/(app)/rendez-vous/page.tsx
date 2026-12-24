@@ -1,6 +1,7 @@
 import { Agenda } from "@/components/admin/agenda";
 import { AppointmentForm } from "@/components/admin/appointment-form";
 import { AppointmentRow } from "@/components/admin/appointment-row";
+import { BlockForm } from "@/components/admin/block-form";
 import { ModalForm } from "@/components/admin/modal-form";
 import { SeenButton } from "@/components/admin/seen-button";
 import { addDays, dayOf, today } from "@/lib/dates";
@@ -23,11 +24,11 @@ export default async function RendezVous() {
   const next = appts.filter((a) => a.starts_at && (a.status === "confirme" || a.status === "demande") && dayOf(a.starts_at) >= t).map((a) => dayOf(a.starts_at!)).sort()[0] ?? t;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Rendez-vous</h1><ModalForm label="Nouveau rendez-vous" title="Nouveau rendez-vous" primary><AppointmentForm clients={clients} soins={props.soins} /></ModalForm></div>
+      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Rendez-vous</h1><div className="flex flex-wrap gap-3">{linked && <ModalForm label="Bloquer" title="Bloquer un moment"><BlockForm /></ModalForm>}<ModalForm label="Nouveau rendez-vous" title="Nouveau rendez-vous" primary><AppointmentForm clients={clients} soins={props.soins} /></ModalForm></div></div>
       {linked && <p className="small mt-2">Synchronisé avec Google Agenda.</p>}
       {waiting.length > 0 && <section className="up mt-8 p-6"><h2 className="t3">À confirmer</h2><ul className="mt-2">{waiting.map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
       {fresh.length > 0 && <section className="up mt-8 p-6" role="status"><div className="flex items-center justify-between gap-4"><h2 className="t3">Nouveau</h2><SeenButton ids={fresh.map((a) => a.id)} /></div><ul className="mt-2">{fresh.map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
-      <Agenda appts={appts} google={google} today={t} first={next} {...props} />
+      <Agenda linked={linked} appts={appts} google={google} today={t} first={next} {...props} />
     </>
   );
 }

@@ -7,21 +7,26 @@ import type { Settings } from "@/lib/settings";
 import { Arrow } from "../site/icons";
 import { AppointmentForm, type SoinLite } from "./appointment-form";
 import { ChangeNote, Sheet, STATUS } from "./appointment-row";
-import { Modal } from "./ui";
+import { unblockTime } from "@/app/admin/actions";
+import { BlockForm } from "./block-form";
+import { Confirm, Modal } from "./ui";
 
-type G = { id: string; title: string; starts_at: string; duration: number };
+type G = { id: string; title: string; starts_at: string; duration: number; day: boolean; ours: boolean };
+const until = (g: G) => new Date(Date.parse(g.starts_at) + g.duration * 60_000 - 1);
+const covers = (g: G, d: string) => dayOf(g.starts_at) <= d && d <= dayOf(until(g));
+const hours = (g: G, d: string) => { const a = dayOf(g.starts_at) === d, b = dayOf(until(g)) === d; return g.day || (!a && !b) ? "Journée" : `${a ? timeOf(g.starts_at) : "00:00"} à ${b ? timeOf(new Date(until(g).getTime() + 1)) : "24:00"}`; };
 const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
 const off = (a: Appointment) => a.status === "annule" || a.status === "absent";
 
 /** L'agenda du cabinet : le mois, puis les rendez-vous du jour choisi, tous ouvrables. */
-export function Agenda({ appts, google, today, first, ...p }: { appts: Appointment[]; google: G[]; today: string; first: string; clients: Client[]; soins: SoinLite[]; settings: Settings; canMail: boolean }) {
+export function Agenda({ appts, google, today, first, linked, ...p }: { linked: boolean; appts: Appointment[]; google: G[]; today: string; first: string; clients: Client[]; soins: SoinLite[]; settings: Settings; canMail: boolean }) {
   const [day, setDay] = useState(first), [month, setMonth] = useState(first.slice(0, 7));
   const byDay = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const a of appts) if (a.starts_at) { const d = dayOf(a.starts_at); m.set(d, [...(m.get(d) ?? []), a]); } for (const l of m.values()) l.sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!)); return m; }, [appts]);
   const names = useMemo(() => new Map(p.clients.map((c) => [c.id, c])), [p.clients]);
   const start = addDays(`${month}-01`, -weekday(`${month}-01`));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((_, i, a) => i < 35 || a[35].startsWith(month));
   const turn = (n: number) => { const m = addDays(`${month}-15`, n * 30).slice(0, 7); setMonth(m); setDay(today.startsWith(m) ? today : ([...byDay.keys()].filter((d) => d.startsWith(m)).sort()[0] ?? `${m}-01`)); };
-  const list = byDay.get(day) ?? [], outside = google.filter((g) => dayOf(g.starts_at) === day);
+  const list = byDay.get(day) ?? [], outside = google.filter((g) => covers(g, day));
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[1.7fr_1fr]">
       <section className="up self-start p-3 sm:p-6">
@@ -33,7 +38,7 @@ export function Agenda({ appts, google, today, first, ...p }: { appts: Appointme
         <div className="mt-4 grid grid-cols-7 text-center text-[0.75rem] text-muted" aria-hidden="true">{["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((d) => <span key={d} className="pb-2">{d}</span>)}</div>
         <div className="grid grid-cols-7 gap-x-1.5 gap-y-1.5 lg:gap-2">
           {cells.map((d) => {
-            const l = (byDay.get(d) ?? []).filter((a) => !off(a)), g = google.some((x) => dayOf(x.starts_at) === d);
+            const l = (byDay.get(d) ?? []).filter((a) => !off(a)), g = google.some((x) => covers(x, d));
             return (
               <button key={d} type="button" aria-pressed={day === d} aria-label={`${longDay(d)}, ${l.length} rendez-vous`} onClick={() => setDay(d)} className="group flex min-w-0 flex-col items-center py-1 tabular-nums lg:min-h-[6.6rem] lg:py-1.5">
                 <span className={`relative grid aspect-square w-full max-w-[2.6rem] place-items-center rounded-full lg:max-w-[2.9rem] ${d.startsWith(month) ? "shadow-[var(--up-sm)]" : "text-line-strong"} ${d === today ? "font-bold text-cocoa" : ""} group-aria-pressed:text-cocoa group-aria-pressed:shadow-[var(--in-sm),inset_0_0_0_1.5px_var(--cocoa)]`}>
@@ -50,7 +55,7 @@ export function Agenda({ appts, google, today, first, ...p }: { appts: Appointme
       <section className="up self-start p-6" aria-live="polite">
         <h2 className="t3 first-letter:uppercase">{longDay(day)}</h2>
         <ul className="mt-3 grid gap-3">
-          {outside.map((g) => <li key={g.id} className="rounded-[1rem] bg-bg-soft px-4 py-3 text-[0.875rem] text-muted">{g.duration >= 1440 ? "Journée" : timeOf(g.starts_at)}, {g.title}</li>)}
+          {outside.map((g) => <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1rem] bg-bg-soft px-4 py-3 text-[0.875rem] text-muted"><span>{hours(g, day)}, {g.title}</span>{g.ours && <Confirm id={g.id} ask="Rouvrir ces créneaux ?" action={unblockTime} className="link">Retirer</Confirm>}</li>)}
           {list.map((a) => {
             const c = names.get(a.client_id);
             return (
@@ -65,7 +70,7 @@ export function Agenda({ appts, google, today, first, ...p }: { appts: Appointme
           })}
         </ul>
         {!list.length && !outside.length && <p className="mt-2 text-muted">Aucun rendez-vous ce jour-là.</p>}
-        <div className="mt-5"><Modal label="Ajouter ce jour-là" title="Nouveau rendez-vous" className="btn btn-sm">{(close) => <AppointmentForm day={day} clients={p.clients} soins={p.soins} onDone={close} />}</Modal></div>
+        <div className="mt-5 flex flex-wrap gap-3"><Modal label="Ajouter ce jour-là" title="Nouveau rendez-vous" className="btn btn-sm">{(close) => <AppointmentForm day={day} clients={p.clients} soins={p.soins} onDone={close} />}</Modal>{linked && <Modal label="Bloquer" title="Bloquer un moment" className="btn btn-sm">{(close) => <BlockForm day={day} onDone={close} />}</Modal>}</div>
       </section>
     </div>
   );

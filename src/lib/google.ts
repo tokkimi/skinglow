@@ -11,7 +11,7 @@ import { db, DEMO, type Appointment, type Client } from "./db";
  * et suivre un rendez-vous déplacé ou supprimé côté Google.
  */
 const API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
-const MARK = "skinglow";
+const MARK = "skinglow", ABSENCE = "skinglow_absence";
 export const canGoogle = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && !DEMO);
 
 const key = () => createHash("sha256").update(`google|${process.env.APP_SECRET}`).digest();
@@ -57,24 +57,29 @@ async function call(path: string, method = "GET", body?: object) {
   return fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10_000), cache: "no-store" });
 }
 
+const live = (a: Appointment) => a.status === "confirme" || a.status === "demande";
+/** Ce que le site a écrit en dernier dans l'événement : si l'heure de Google s'en écarte, c'est qu'on l'a déplacé là-bas. */
+const stamp = (starts_at: string, duration: number) => `${new Date(starts_at).toISOString()}|${duration}`;
+const gone = (res: Response | null) => Boolean(res && (res.ok || res.status === 404 || res.status === 410));
+
 /** Reporte un rendez-vous dans l'agenda. Une panne de Google ne bloque jamais l'admin. */
 export async function push(id: string) {
   if (!canGoogle()) return;
   try {
     const a = await db.one<Appointment>("appointments", { id });
     if (!a) return;
-    const keep = a.starts_at && ["confirme", "honore", "absent"].includes(a.status);
+    const keep = a.starts_at && ["demande", "confirme", "honore", "absent"].includes(a.status);
     if (!keep) {
-      if (a.google_event_id) { await call(`/${a.google_event_id}`, "DELETE"); await db.update<Appointment>("appointments", { id, google_event_id: "" }); }
+      if (a.google_event_id && gone(await call(`/${a.google_event_id}`, "DELETE"))) { await db.update<Appointment>("appointments", { id, google_event_id: "" }); }
       return;
     }
     const c = await db.one<Client>("clients", { id: a.client_id });
     await readSoins(); // pour les noms des prestations ajoutées
     const event = {
-      summary: `${c?.first_name ?? ""} ${c?.last_name ?? ""}, ${noms(a.soins)}`.trim(),
+      summary: `${a.status === "demande" ? "À confirmer : " : ""}${c?.first_name ?? ""} ${c?.last_name ?? ""}, ${noms(a.soins)}`.trim(),
       description: [c?.phone, c?.email, a.note].filter(Boolean).join("\n"),
       start: { dateTime: new Date(a.starts_at!).toISOString() }, end: { dateTime: new Date(Date.parse(a.starts_at!) + a.duration * 60_000).toISOString() },
-      extendedProperties: { private: { [MARK]: id } },
+      extendedProperties: { private: { [MARK]: id, vu: stamp(a.starts_at!, a.duration) } },
     };
     let res = await call(a.google_event_id ? `/${a.google_event_id}` : "", a.google_event_id ? "PATCH" : "POST", event);
     if (res && (res.status === 404 || res.status === 410)) res = await call("", "POST", event);
@@ -84,10 +89,29 @@ export async function push(id: string) {
     if (saved.id !== a.google_event_id) await db.update<Appointment>("appointments", { id, google_event_id: saved.id });
   } catch (e) { console.error("google push", e instanceof Error ? e.message : e); }
 }
+/** Renvoie tous les rendez-vous à venir : à la connexion, puis chaque soir pour rattraper une panne éventuelle. */
+export async function pushAll(filter: (a: Appointment) => boolean = () => true) {
+  if (!(await googleConnected())) return;
+  for (const a of await db.list<Appointment>("appointments")) if (a.starts_at && live(a) && Date.parse(a.starts_at) > Date.now() && filter(a)) await push(a.id);
+}
 /** À appeler avant d'effacer un rendez-vous ou une fiche. */
 export const drop = async (eventId: string) => { if (eventId && canGoogle()) await call(`/${eventId}`, "DELETE").catch(() => null); };
 
-export type Busy = { id: string; title: string; starts_at: string; duration: number };
+/** Bloque un moment depuis l'admin : l'événement vit dans Google Agenda, et le site le relit comme les autres. */
+export async function block(title: string, from: { day: string; time?: string }, to: { day: string; time?: string }) {
+  const at = (x: { day: string; time?: string }) => (x.time ? { dateTime: toInstant(x.day, x.time) } : { date: x.day });
+  // Google compte le dernier jour d'une journée entière comme exclu.
+  const res = await call("", "POST", { summary: title, start: at(from), end: at(to.time ? to : { day: addDays(to.day, 1) }), transparency: "opaque", extendedProperties: { private: { [ABSENCE]: "1" } } });
+  if (!res?.ok) throw new Error(`block ${res?.status ?? "non connecté"}`);
+}
+/** Ne retire que ce qui a été bloqué depuis l'admin, jamais un événement personnel. */
+export async function unblock(id: string) {
+  const res = await call(`/${encodeURIComponent(id)}`);
+  if (!res?.ok || !((await res.json()) as GEvent).extendedProperties?.private?.[ABSENCE]) throw new Error("unblock");
+  if (!gone(await call(`/${encodeURIComponent(id)}`, "DELETE"))) throw new Error("unblock");
+}
+
+export type Busy = { id: string; title: string; starts_at: string; duration: number; day: boolean; ours: boolean };
 type GEvent = { id: string; status: string; summary?: string; transparency?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string }; extendedProperties?: { private?: Record<string, string> } };
 
 /** Lit l'agenda : met à jour nos rendez-vous déplacés, et rend les autres occupations. */
@@ -108,15 +132,22 @@ export async function pull(from = addDays(today(), -7), to = addDays(today(), 18
     for (const e of events) {
       const a = mine.get(e.id);
       if (e.status === "cancelled") {
-        if (a?.status === "confirme") await db.update<Appointment>("appointments", { id: a.id, status: "annule", google_event_id: "" });
+        if (a && live(a)) await db.update<Appointment>("appointments", { id: a.id, status: "annule", google_event_id: "" });
         continue;
       }
       const s = e.start?.dateTime ?? (e.start?.date && toInstant(e.start.date, "00:00")), f = e.end?.dateTime ?? (e.end?.date && toInstant(e.end.date, "00:00"));
       if (!s || !f) continue;
       const duration = Math.round((Date.parse(f) - Date.parse(s)) / 60_000);
       if (a) {
-        if (a.status === "confirme" && (Date.parse(a.starts_at!) !== Date.parse(s) || a.duration !== duration)) await db.update<Appointment>("appointments", { id: a.id, starts_at: new Date(s).toISOString(), duration, reminded_at: null });
-      } else if (e.transparency !== "transparent" && !e.extendedProperties?.private?.[MARK]) busy.push({ id: e.id, title: e.summary ?? "Occupé", starts_at: new Date(s).toISOString(), duration });
+        const vu = e.extendedProperties?.private?.vu, ici = stamp(s, duration);
+        // Annulé sur le site alors que Google ne répondait pas : on retire l'événement maintenant.
+        if (a.status === "annule") await push(a.id);
+        else if (live(a) && a.starts_at && stamp(a.starts_at, a.duration) !== ici) {
+          // Google n'a pas bougé depuis notre dernier envoi : c'est le site qui est en avance.
+          if (vu !== ici) await db.update<Appointment>("appointments", { id: a.id, starts_at: new Date(s).toISOString(), duration, reminded_at: null });
+          await push(a.id);
+        }
+      } else if (e.transparency !== "transparent" && !e.extendedProperties?.private?.[MARK]) busy.push({ id: e.id, title: e.summary ?? "Occupé", starts_at: new Date(s).toISOString(), duration, day: Boolean(e.start?.date), ours: Boolean(e.extendedProperties?.private?.[ABSENCE]) });
     }
     return busy;
   } catch (e) { console.error("google pull", e instanceof Error ? e.message : e); return []; }

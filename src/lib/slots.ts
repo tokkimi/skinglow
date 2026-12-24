@@ -9,7 +9,12 @@ export type Day = { day: string; slots: string[] };
 
 /** Créneaux libres par jour. Une journée sans horaire est fermée. */
 export function openDays(hours: Hours, step: number, duration: number, busy: { starts_at: string | null; duration: number }[]): Day[] {
-  const taken = busy.filter((b) => b.starts_at).map((b) => ({ day: dayOf(b.starts_at!), from: min(timeOf(b.starts_at!)), to: min(timeOf(b.starts_at!)) + b.duration }));
+  const taken = busy.filter((b) => b.starts_at).flatMap((b) => {
+    // Une absence peut courir sur plusieurs jours : chacun est bloqué, à l'heure de Genève.
+    const end = new Date(Date.parse(b.starts_at!) + b.duration * 60_000), first = dayOf(b.starts_at!), last = dayOf(end), out: { day: string; from: number; to: number }[] = [];
+    for (let day = first; day <= last; day = addDays(day, 1)) out.push({ day, from: day === first ? min(timeOf(b.starts_at!)) : 0, to: day === last ? min(timeOf(end)) : 1440 });
+    return out;
+  });
   // On commence demain : aucun créneau ne peut être déjà passé.
   const start = today();
   return Array.from({ length: HORIZON }, (_, i) => addDays(start, i + 1)).map((day) => {

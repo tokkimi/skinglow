@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdmin } from "@/lib/auth";
-import { db, type Appointment } from "@/lib/db";
-import { canGoogle, connect, push } from "@/lib/google";
+import { canGoogle, connect, pushAll } from "@/lib/google";
 
 export async function GET(request: NextRequest) {
   const { origin, searchParams: q } = request.nextUrl;
@@ -11,7 +10,7 @@ export async function GET(request: NextRequest) {
   if (!canGoogle() || !state || state !== q.get("state") || !code) return back("refus");
   try {
     await connect(origin, code);
-    for (const a of await db.list<Appointment>("appointments", { status: "confirme" })) if (a.starts_at && Date.parse(a.starts_at) > Date.now()) await push(a.id);
+    await pushAll();
     return back("ok");
   } catch (e) { console.error("google", e instanceof Error ? e.message : e); return back("erreur"); }
 }
