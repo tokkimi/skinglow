@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { db, DEMO, type SoinRow } from "./db";
+import { today } from "./dates";
 import { cureDe, inscrire, SOINS, type Soin } from "@/content/soins";
 
 export type Hours = ({ from: string; to: string } | null)[];
@@ -32,10 +33,10 @@ export async function readSettings(): Promise<Settings> {
   return { ...DEFAULTS, ...(row?.data ?? {}) };
 }
 
-export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "complement" | "cure" | "duration" | "visible">;
-const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël" }, nanoneedling: { visible: false } };
+export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "complement" | "cure" | "duration" | "visible" | "promo_until">;
+const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël", promo_until: "2026-12-25" }, nanoneedling: { visible: false } };
 
-const VIDE = { price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true };
+const VIDE = { price: null, promo: null, promo_label: "", promo_until: null, complement: null, cure: null, duration: null, visible: true };
 const prixDe = (s: { price: number | null; promo: number | null }) => (s.price == null ? null : Number(s.promo ?? s.price));
 
 /** Une prestation de l'admin prend la même forme que les soins du site ; ce qui n'a pas été écrit ne s'affiche pas. */
@@ -55,7 +56,7 @@ const ajoutee = (r: SoinRow, soins: Soin[]): Soin => {
  */
 function carteComplete(rows: Map<string, SoinRow>): SoinPublic[] {
   const plus = [...rows.values()].filter((r) => r.fiche && !r.fiche.archive).map((r) => ajoutee(r, SOINS));
-  const bruts = [...SOINS, ...plus].map((s) => { const { fiche: _, ...r } = rows.get(s.id) ?? ({} as SoinRow); return { ...s, ...VIDE, ...BASE[s.id], ...r } as SoinPublic; });
+  const bruts = [...SOINS, ...plus].map((s) => { const { fiche: _, ...r } = rows.get(s.id) ?? ({} as SoinRow); const x = { ...s, ...VIDE, ...BASE[s.id], ...r } as SoinPublic; return x.promo_until && x.promo_until < today() ? { ...x, promo: null, promo_label: "", promo_until: null } : x; });
   const deja = new Set(bruts.map((s) => s.id));
   const auto = bruts.filter((s) => s.cure != null && !s.cure_de && !s.zones && !deja.has(`cure-${s.id}`)).map((s) => ({ ...s, ...cureDe(s), ...VIDE }));
   const tous = [...auto, ...bruts], par = new Map(tous.map((s) => [s.id, s]));
@@ -84,7 +85,7 @@ export async function readSoins(): Promise<SoinPublic[]> {
 const cached = unstable_cache(async () => {
   const settings = await readSettings(), soins = await readSoins(), rows = await db.list<SoinRow>("soins");
   return { settings, soins: soins.filter((s) => s.visible), autres: [...soins.filter((s) => !s.visible), ...rows.flatMap((r) => (r.fiche?.archive ? [{ id: r.id, nom: r.fiche.nom }] : []))].map(({ id, nom }) => ({ id, nom })) };
-}, ["public-v4"], { tags: ["public"], revalidate: 600 });
+}, ["public-v5"], { tags: ["public"], revalidate: 600 });
 
 /** Ce que voit le public : jamais bloqué par la base. En démonstration, seules les valeurs réelles s'affichent. */
 export async function publicData() {

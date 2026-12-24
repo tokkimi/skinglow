@@ -39,4 +39,4 @@ export default async function SoinsAdmin() {
   );
 }
 // Une prestation ajoutée affiche les prix saisis, et non ceux calculés pour le site.
-const VIERGE = { price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true };
+const VIERGE = { price: null, promo: null, promo_label: "", promo_until: null, complement: null, cure: null, duration: null, visible: true };

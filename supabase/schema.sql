@@ -18,6 +18,8 @@ create table if not exists sg.soins (
 alter table sg.soins add column if not exists complement numeric, add column if not exists cure numeric;
 -- Texte d'une prestation ajoutée depuis l'admin (nom, catégorie, photo…). Vide pour les soins livrés avec le site.
 alter table sg.soins add column if not exists fiche jsonb;
+-- Dernier jour de la promotion, compris. Vide : sans fin prévue.
+alter table sg.soins add column if not exists promo_until date;
 -- Photos envoyées depuis l'admin (JPEG en base 64), servies par /image/<id>.
 create table if not exists sg.photos (id uuid primary key default gen_random_uuid(), data text not null, created_at timestamptz not null default now());
 

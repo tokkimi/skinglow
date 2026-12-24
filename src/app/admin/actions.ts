@@ -265,7 +265,9 @@ export async function saveSoin(_: State, f: FormData): Promise<State> {
   if (!(await readSoins()).some((s) => s.id === id && !s.zones) || (id.startsWith("cure-") && !(await db.one<SoinRow>("soins", { id }))?.fiche)) return { error: "Soin inconnu." };
   const price = num(f.get("price")), promo = num(f.get("promo"));
   if (promo != null && (price == null || promo >= price)) return { error: "Le prix promo doit être plus bas que le prix." };
-  await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), complement: num(f.get("complement")), cure: num(f.get("cure")), duration: num(f.get("duration")), visible: f.get("visible") === "on" });
+  const fin = str(f, "promo_until", 10);
+  if (promo != null && fin && fin < today()) return { error: "La date de fin de la promo est déjà passée." };
+  await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), promo_until: promo != null && /^\d{4}-\d\d-\d\d$/.test(fin) ? fin : null, complement: num(f.get("complement")), cure: num(f.get("cure")), duration: num(f.get("duration")), visible: f.get("visible") === "on" });
   refreshPublic(); done();
   return { ok: "Enregistré." };
 }

@@ -66,7 +66,7 @@ export type Invoice = {
 export type Expense = { id: string; date: string; supplier: string; category: string; amount: number; vat: number; note: string; created_at: string };
 /** Une prestation créée dans l'admin. `soin` : celui que la cure répète. */
 export type Fiche = { nom: string; groupe: "cures" | "complets" | "texture" | "cibles"; court: string; texte: string; image: string; cible: string[]; intensif: boolean; seances?: number; soin?: string; archive?: boolean };
-export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; complement: number | null; cure: number | null; duration: number | null; visible: boolean; fiche?: Fiche | null };
+export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; complement: number | null; cure: number | null; duration: number | null; visible: boolean; promo_until?: string | null; fiche?: Fiche | null };
 type Count = { label: string; n: number };
 export type Stats = {
   days: { day: string; visitors: number; views: number; scans: number }[];
