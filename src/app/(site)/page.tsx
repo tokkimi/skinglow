@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookLink } from "@/components/site/book-link";
 import { CameraLink } from "@/components/site/camera-link";
-import { Cures } from "@/components/site/cures";
+import { CuresRuban } from "@/components/site/cures";
 import { HeroVideo } from "@/components/site/hero-video";
 import { Photo } from "@/components/site/photo";
 import { Ribbon } from "@/components/site/ribbon";
@@ -48,8 +48,6 @@ export default async function Home() {
         <div className="mt-2"><Ribbon /></div>
       </section>
 
-      {soins.some((s) => s.cure_de) && <section className="wrap pt-14 lg:pt-20"><Cures titre /></section>}
-
       <section className="wrap py-14 lg:py-20">
         <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:p-4">
           <Photo src={SCANNER} pos="50% 50%" alt="Visage de face pendant l’analyse du Skin Scanner" sizes="(min-width: 1024px) 38rem, 95vw" className="photo-nette aspect-[4/3.4] w-full rounded-[1.25rem] lg:order-2 lg:aspect-[5/4.6]" />
@@ -60,6 +58,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {soins.some((s) => s.cure_de) && <section className="pb-14 lg:pb-20"><CuresRuban /></section>}
 
       <section className="grid gap-y-10 pb-6 sm:grid-cols-3 sm:gap-x-3">
         {([["lumiere", "50% 45%", "Luminothérapie", "Incluse après chaque soin du visage."], ["produits", "50% 65%", "Produits Circadia", "La gamme utilisée en cabine, choisie selon votre peau."], ["cabine", "50% 58%", "Cabinet privé", "Un moment au calme, à Chêne-Bourg."]] as const).map(([k, pos, t, d]) => (

@@ -172,6 +172,10 @@ button:disabled { cursor: default; }
 .ball-on .ball { width: 1.05rem; height: 1.05rem; margin-left: -0.525rem; }
 .zones { scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
 .zones::-webkit-scrollbar { display: none; }
+.cures { --bord: 1.375rem; --ecart: 1rem; --n: 2; gap: var(--ecart); padding-inline: var(--bord); scroll-padding-inline: var(--bord); }
+.cures > li { width: calc((100% - var(--ecart) * (var(--n) - 1)) / var(--n)); }
+@media (min-width: 40rem) { .cures { --n: 3; --ecart: 1.5rem; } }
+@media (min-width: 64rem) { .cures { --bord: 2.5rem; --n: 4; --ecart: 2rem; } }
 button:hover > .ball-box > * { animation-duration: 1.7s; }
 @keyframes hop {
   0%, 52%, 100% { transform: none; }

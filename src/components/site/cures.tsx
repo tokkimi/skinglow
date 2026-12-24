@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { chf } from "@/lib/dates";
 import { Photo } from "./photo";
 import { SoinLink, useSoins } from "./soins-provider";
@@ -27,5 +28,30 @@ export function Cures({ className = "", titre = false, page = false }: { classNa
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Sur l'accueil : les mêmes cures en petit, à faire glisser. Deux par écran sur téléphone. */
+export function CuresRuban() {
+  const list = useSoins().soins.filter((s) => s.cure_de && !s.zone_de);
+  if (!list.length) return null;
+  return (
+    <>
+      <div className="wrap text-center"><h2 className="t2">Les cures</h2><p className="mt-2 text-ink-soft">Un résultat qui se construit de séance en séance.</p></div>
+      <ul className="zones cures relative mx-auto flex max-w-[78rem] snap-x overflow-x-auto pb-9 pt-7">
+        {list.map((s) => (
+          <li key={s.id} className="shrink-0 snap-start">
+            <SoinLink id={s.id} className="up flex h-full flex-col p-2 text-center !rounded-[1.35rem]">
+              <Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 17rem, (min-width: 640px) 32vw, 46vw" className="aspect-square w-full rounded-[1rem]" />
+              <span className="flex grow flex-col px-1 pb-3 pt-3.5">
+                <span className="t3">{s.nom}</span>
+                <span className="mt-auto pt-1.5 text-[0.8125rem]"><span className="block font-medium">{s.zones && "dès "}{chf(Number(s.promo ?? s.price))}</span><span className="small block">les {s.cure_de!.seances} séances</span></span>
+              </span>
+            </SoinLink>
+          </li>
+        ))}
+      </ul>
+      <p className="text-center"><Link href="/cures" className="link">Voir toutes les cures</Link></p>
+    </>
   );
 }
