@@ -2,7 +2,7 @@ import { SoinForm } from "@/components/admin/forms";
 import { readSoins } from "@/lib/settings";
 
 export default async function SoinsAdmin() {
-  const soins = await readSoins();
+  const soins = (await readSoins()).filter((s) => !s.cure_de);
   return (
     <>
       <h1 className="t2">Soins et prix</h1>

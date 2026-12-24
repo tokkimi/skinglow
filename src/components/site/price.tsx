@@ -12,7 +12,6 @@ export function Price({ s, className = "", plus = false }: { s: SoinPublic; clas
       {s.duration ? <span className="small">{s.duration} min</span> : null}
     </p>
       {plus && s.price != null && s.complement != null && <p className="small mt-1">{chf(s.complement)} en complément d’un autre soin</p>}
-      {plus && s.cure != null && <p className="small mt-1">Cure de 3 séances : {chf(s.cure)}</p>}
     </div>
   );
 }

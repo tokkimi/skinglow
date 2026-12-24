@@ -6,7 +6,7 @@ import { dayOf, timeOf, toInstant } from "../src/lib/dates";
 import { recommend } from "../src/lib/recommend";
 import { buildAnalysis, MODULES } from "../src/lib/skin/engine";
 import { openDays } from "../src/lib/slots";
-import { SOINS } from "../src/content/soins";
+import { seSuffit, SOINS } from "../src/content/soins";
 import { compte } from "../src/lib/tarifs";
 
 const db = new PGlite();
@@ -60,6 +60,7 @@ assert.equal(scan({}).soins[0].soin.id, "hydraskin");
 const T = { hydra: { price: 100, promo: null }, derma: { price: 60, promo: null, complement: 30 }, lips: { price: 50, promo: null, complement: 30 }, korean: { price: 180, promo: 150 }, vide: { price: null, promo: null } };
 assert.equal(compte([T.derma]).total, 60); assert.equal(compte([T.hydra, T.derma, T.lips]).total, 160); assert.equal(compte([T.lips, T.derma]).total, 90);
 assert.deepEqual([compte([T.korean, T.lips]).total, compte([T.korean, T.lips]).economie], [180, 50]); assert.equal(compte([T.hydra, T.vide]).total, 100); assert.equal(compte([T.vide]).sans.length, 1);
+assert.ok(seSuffit(["cure-microneedling", "hydraskin"]) && !seSuffit(["cure-microneedling"]) && !seSuffit(["cure-biorepeel", "hydralips"]));
 for (const m of ["dryness", "blackheads", "darkCircles"] as const) console.log(m, scan({ [m]: 6 }).soins.map((x) => x.soin.nom));
 console.log("Tout est bon.");
 process.exit(0);

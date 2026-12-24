@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookLink } from "@/components/site/book-link";
 import { CameraLink } from "@/components/site/camera-link";
+import { Cures } from "@/components/site/cures";
 import { HeroVideo } from "@/components/site/hero-video";
 import { Photo } from "@/components/site/photo";
 import { Ribbon } from "@/components/site/ribbon";
@@ -46,6 +47,8 @@ export default async function Home() {
         <p className="mx-auto mt-2 max-w-[24rem] px-6 text-center text-ink-soft">Touchez un soin pour le découvrir.</p>
         <div className="mt-2"><Ribbon /></div>
       </section>
+
+      {soins.some((s) => s.cure_de) && <section className="wrap pt-14 lg:pt-20"><Cures titre /></section>}
 
       <section className="wrap py-14 lg:py-20">
         <div className="up grid items-center gap-8 p-3 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:p-4">

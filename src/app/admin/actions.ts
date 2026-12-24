@@ -260,7 +260,7 @@ export async function deleteExpense(f: FormData) { await requireAdmin(); await d
 export async function saveSoin(_: State, f: FormData): Promise<State> {
   await requireAdmin();
   const id = str(f, "id");
-  if (!(await readSoins()).some((s) => s.id === id)) return { error: "Soin inconnu." };
+  if (!(await readSoins()).some((s) => s.id === id && !s.cure_de)) return { error: "Soin inconnu." };
   const price = num(f.get("price")), promo = num(f.get("promo"));
   if (promo != null && (price == null || promo >= price)) return { error: "Le prix promo doit être plus bas que le prix." };
   await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), complement: num(f.get("complement")), cure: num(f.get("cure")), duration: num(f.get("duration")), visible: f.get("visible") === "on" });

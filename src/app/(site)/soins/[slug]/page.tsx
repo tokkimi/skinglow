@@ -27,6 +27,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
   const s = soins.find((x) => x.id === slug);
   if (!s) notFound();
   const photo = PHOTOS[s.id as keyof typeof PHOTOS], seance = "soin" in photo ? photo.soin : null, cas = AVANT_APRES[s.id] ?? [];
+  const cure = soins.find((x) => x.cure_de?.soin === s.id);
   const next = soins.filter((x) => x.id !== s.id && x.groupe === s.groupe).slice(0, 3);
   return (
     <>
@@ -40,6 +41,12 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
           <p className="lead mt-5">{s.texte}</p>
           <Price s={s} plus className="mt-4" />
           <div className="mt-7 flex items-center gap-4"><BookLink ids={[s.id]} className="btn btn-primary max-sm:grow">Prendre rendez-vous</BookLink><WishButton id={s.id} className="!size-[2.875rem] shadow-[var(--up-sm)]" /></div>
+          {cure && (
+            <Link href={`/soins/${cure.id}`} className="up mt-8 flex items-center justify-between gap-5 px-6 py-5">
+              <span><span className="t3 block">En cure de 3 séances</span><Price s={cure} className="mt-1" /></span>
+              <span className="link shrink-0 text-[0.875rem]">Voir la cure</span>
+            </Link>
+          )}
         </div>
       </section>
       <section className="section border-t border-line bg-white">
@@ -61,12 +68,12 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
       {cas.length > 0 && <section className="section wrap !pb-0"><h2 className="t2 mb-7 text-center">Avant, après</h2><BeforeAfter cas={cas} /></section>}
       {REELS[s.id] && <section className="section wrap !pb-0"><h2 className="t2 mb-7 text-center">Le rituel en vidéo</h2><Reel code={REELS[s.id]!} image={seance ?? s.image} nom={s.nom} /></section>}
       <section className="section wrap">
-        <h2 className="t2 text-center">Le soin en {s.etapes.length} étapes</h2>
+        <h2 className="t2 text-center">{s.cure_de ? `La cure en ${s.etapes.length} séances` : `Le soin en ${s.etapes.length} étapes`}</h2>
         <div className="mt-7 flex justify-center"><Steps etapes={s.etapes} soin={s.id} /></div>
         <dl className="mt-14 grid gap-x-14 border-t border-line md:grid-cols-3">
           {[["Rythme conseillé", s.rythme], ["Après le soin", s.apres], ["Précautions", s.deconseille]].map(([t, d]) => <div key={t} className="border-line pt-6 max-md:border-b max-md:pb-6"><dt className="font-medium">{t}</dt><dd className="mt-1.5 text-ink-soft">{d}</dd></div>)}
         </dl>
-        <BookLink ids={[s.id]} className="btn btn-primary mt-12 max-sm:w-full">Réserver ce soin</BookLink>
+        <BookLink ids={[s.id]} className="btn btn-primary mt-12 max-sm:w-full">{s.cure_de ? "Réserver ma cure" : "Réserver ce soin"}</BookLink>
       </section>
       {next.length > 0 && (
         <section className="wrap border-t border-line pb-24 pt-16">

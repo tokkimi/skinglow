@@ -18,6 +18,9 @@ export const PHOTOS = {
   "hydraskin": { src: "/photos/hydraskin.jpg", pos: "50% 58%" },
   "skin-glow-signature": { src: "/photos/hydraneedling.jpg", pos: "50% 38%" },
   "microneedling": { src: "/photos/microneedling.jpg", pos: "50% 46%" },
+  "cure-microneedling": { src: "/photos/microneedling.jpg", pos: "50% 46%" },
+  "cure-biorepeel": { src: "/photos/biorepeel.jpg", pos: "50% 35%" },
+  "cure-skin-glow-hair-restore": { src: "/photos/hair-restore.jpg", pos: "50% 38%" },
   "nanoneedling": { src: "/photos/nanoneedling.jpg", pos: "50% 45%" },
   // Le produit lui-même, détouré sur fond blanc. La photo du soin est sur sa page.
   biorepeel: { src: "/produits/biorepeel.webp", pos: "50% 50%", soin: "/photos/biorepeel.jpg" },

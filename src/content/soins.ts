@@ -1,8 +1,9 @@
 import type { ModuleId } from "@/lib/skin/engine";
 import { PHOTOS } from "./photos";
 
-export type Groupe = "complets" | "texture" | "cibles";
+export type Groupe = "cures" | "complets" | "texture" | "cibles";
 export const GROUPES: { id: Groupe; titre: string }[] = [
+  { id: "cures", titre: "Les cures" },
   { id: "complets", titre: "Soins complets" },
   { id: "texture", titre: "Texture et renouvellement" },
   { id: "cibles", titre: "Soins ciblés" },
@@ -35,6 +36,8 @@ export type Soin = {
   intensif?: boolean;
   /** Soin du cuir chevelu, et non de la peau du visage. */
   cheveux?: boolean;
+  /** Une cure : le soin répété, et le nombre de séances. Son prix se règle sur ce soin, dans l'admin. */
+  cure_de?: { soin: string; seances: number };
 };
 
 const LISTE: Omit<Soin, "image" | "pos">[] = [
@@ -155,20 +158,21 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     cible: { texture: 3, radiance: 2 }, intensif: true,
   },
   {
-    id: "microkystes", nom: "Extraction des microkystes", groupe: "texture",
-    court: "Pour les petites bosses que l’on sent sous les doigts.",
-    texte: "Quand un pore se bouche, l’excès de sébum reste piégé sous la peau et forme une petite bosse de 1 à 3 mm, blanchâtre ou couleur peau. On parle aussi de comédon fermé.",
-    principe: "Un microkyste ne part pas en frottant : il est enfermé sous la peau. Il faut lui ouvrir un passage, très petit et très propre, pour que son contenu sorte sans abîmer le tissu autour.",
-    pour: "Les petites bosses blanches ou couleur peau, sur le front, les joues ou le menton, qui ne ressemblent pas à des boutons.",
+    id: "microkystes", nom: "Hydraskin Expert", groupe: "complets",
+    court: "Le soin Hydraskin complet et l’extraction ciblée des microkystes.",
+    texte: "Un soin nettoyant en profondeur qui associe le protocole Hydraskin complet à une extraction minutieuse et ciblée des microkystes, pour une peau plus lisse, désincrustée et un grain de peau affiné.",
+    principe: "Un microkyste est un pore bouché dont le contenu reste enfermé sous la peau : il ne part pas en frottant. L’Hydraskin nettoie et prépare la peau, puis chaque microkyste est ouvert et vidé un par un, sans abîmer le tissu autour.",
+    pour: "Les petites bosses blanches ou couleur peau, sur le front, les joues ou le menton, qui ne ressemblent pas à des boutons, et les pores encombrés.",
     etapes: [
+      { titre: "Hydraskin", texte: "Le protocole complet : la peau est nettoyée, exfoliée et hydratée." },
       { titre: "Ouvrir", texte: "Une petite ouverture est faite à la surface de la peau avec une micro-aiguille stérile à usage unique." },
-      { titre: "Extraire", texte: "Le contenu du microkyste est retiré avec précision." },
+      { titre: "Extraire", texte: "Le contenu de chaque microkyste est retiré avec précision." },
     ],
-    resultats: ["Une peau plus nette", "Un grain de peau plus régulier"],
+    resultats: ["Une peau plus lisse", "Une peau désincrustée", "Un grain de peau affiné"],
     rythme: "Le nombre de séances dépend du nombre de microkystes. On en parle après avoir regardé votre peau.",
     apres: "De petites rougeurs sont possibles aux endroits traités. Ne touchez pas la zone et suivez les consignes données en cabine.",
     deconseille: "Avant la séance, signalez une grossesse, une allergie, une peau lésée ou un traitement en cours.",
-    cible: { blackheads: 2, texture: 1 }, intensif: true,
+    cible: { blackheads: 2, texture: 1, pores: 1 }, intensif: true,
   },
   {
     id: "drainage-lymphatique", nom: "Drainage lymphatique", groupe: "cibles",
@@ -222,21 +226,61 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
   {
     id: "skin-glow-hair-restore", nom: "Skin Glow Hair Restore", groupe: "cibles", cheveux: true,
     court: "Le soin du cuir chevelu, pour la chute et la perte de densité.",
-    texte: "Un soin capillaire avancé, aussi appelé hair needling, qui cible l’alopécie, la chute de cheveux et la perte de densité. Il stimule le cuir chevelu pour favoriser la repousse et améliorer la densité des cheveux.",
-    principe: "Le cheveu naît dans un follicule, sous la surface du cuir chevelu. De très fines aiguilles stimulent cette zone de façon contrôlée, pour réveiller les follicules et créer un terrain plus favorable à la repousse. Le changement est progressif et se construit au fil des séances.",
+    texte: "Un soin capillaire avancé pour les personnes qui souffrent d’alopécie ou de chute de cheveux, ou qui souhaitent améliorer leur densité. Il associe le microneedling du cuir chevelu à des actifs à base d’exosomes, pour stimuler les follicules et favoriser la repousse. Les résultats varient selon la cause de la chute.",
+    principe: "Le cheveu naît dans un follicule, sous la surface du cuir chevelu. De très fines aiguilles stimulent cette zone de façon contrôlée, et les actifs à base d’exosomes sont appliqués sur le cuir chevelu ainsi préparé, pour créer un terrain plus favorable à la repousse. Le changement est progressif et se construit au fil des séances.",
     pour: "Les cheveux qui s’affinent ou tombent, les zones clairsemées et l’alopécie.",
     etapes: [
       { titre: "Observer", texte: "On regarde ensemble votre cuir chevelu, les zones à travailler et l’histoire de votre chute de cheveux." },
-      { titre: "Stimuler", texte: "Les micro-aiguilles sont passées sur les zones choisies pour stimuler le cuir chevelu." },
+      { titre: "Stimuler", texte: "Les micro-aiguilles sont passées sur les zones choisies, avec des actifs à base d’exosomes." },
       { titre: "Suivre", texte: "L’évolution est observée d’une séance à l’autre, et la cure s’adapte." },
     ],
     resultats: ["Un cuir chevelu stimulé", "Une repousse favorisée", "Une meilleure densité capillaire"],
-    rythme: "En cure de plusieurs séances. Leur nombre et leur intervalle sont fixés ensemble, selon votre cuir chevelu.",
+    rythme: "À la séance ou en cure de 3 séances. L’intervalle est fixé ensemble, selon votre cuir chevelu.",
     apres: "Une rougeur et une sensibilité passagères sont possibles. Les gestes à suivre pour le lavage, le soleil et le sport vous sont expliqués en cabine.",
     deconseille: "Déconseillé en cas de plaie, d’infection ou d’inflammation du cuir chevelu. Signalez une grossesse ou un traitement en cours. Une chute soudaine ou par plaques mérite d’abord l’avis d’un médecin.",
     cible: {}, intensif: true,
   },
 ];
+
+const trouve = (id: string) => LISTE.find((s) => s.id === id)!;
+const cure = (id: string, x: Pick<Soin, "nom" | "court" | "texte" | "principe" | "etapes">): Omit<Soin, "image" | "pos"> => ({
+  ...trouve(id), ...x, id: `cure-${id}`, groupe: "cures", cure_de: { soin: id, seances: 3 }, cible: {}, intensif: true,
+  rythme: `3 séances. L’intervalle est fixé ensemble, selon la réaction de votre ${trouve(id).cheveux ? "cuir chevelu" : "peau"}.`,
+});
+LISTE.unshift(
+  cure("microneedling", {
+    nom: "Cure Microneedling", court: "3 séances pour les cicatrices d’acné, les rides et la texture.",
+    texte: "Une cure de 3 séances qui vise à améliorer progressivement l’apparence des cicatrices d’acné, des rides et des irrégularités de la peau.",
+    principe: "La peau fabrique son collagène lentement. Chaque séance relance ce travail là où la précédente l’a laissé : c’est la répétition qui fait la différence sur les cicatrices et les rides installées.",
+    etapes: [
+      { titre: "Première séance", texte: "On regarde votre peau ensemble, on choisit le sérum adapté et on réalise le premier microneedling." },
+      { titre: "Deuxième séance", texte: "La peau a eu le temps de se renouveler. Le soin s’ajuste à la façon dont elle a réagi." },
+      { titre: "Troisième séance", texte: "On consolide le travail des deux premières et on fait le point sur le chemin parcouru." },
+    ],
+  }),
+  cure("biorepeel", {
+    nom: "Cure BioRePeel", court: "3 séances pour un teint uniforme et une peau éclatante.",
+    texte: "Une cure de 3 séances qui favorise le renouvellement cutané, l’uniformité du teint et l’éclat de la peau.",
+    principe: "Une tache ou une marque ne s’efface pas en une fois. Chaque peeling accompagne un nouveau cycle de renouvellement de la peau, et le teint s’unifie de séance en séance.",
+    etapes: [
+      { titre: "Première séance", texte: "On regarde ensemble vos taches, vos marques et vos imperfections, puis on réalise le premier peeling." },
+      { titre: "Deuxième séance", texte: "Le peeling est adapté à la réaction de votre peau." },
+      { titre: "Troisième séance", texte: "On termine le travail sur l’uniformité et l’éclat, et on fait le point ensemble." },
+    ],
+  }),
+  cure("skin-glow-hair-restore", {
+    nom: "Cure Hair Restore", court: "3 séances pour la chute de cheveux et la perte de densité.",
+    texte: "Une cure de 3 séances pour les personnes qui souffrent d’alopécie ou de chute de cheveux, ou qui souhaitent améliorer leur densité. Elle associe le microneedling du cuir chevelu à des actifs à base d’exosomes. Les résultats varient selon la cause de la chute.",
+    principe: "Un cheveu pousse lentement. Les séances se relaient pour stimuler les follicules et accompagner la repousse, en suivant l’évolution de votre densité.",
+    etapes: [
+      { titre: "Première séance", texte: "On regarde ensemble votre cuir chevelu et les zones à travailler, puis on réalise le premier soin." },
+      { titre: "Deuxième séance", texte: "On observe l’évolution et le soin s’adapte aux zones qui en ont besoin." },
+      { titre: "Troisième séance", texte: "On termine la cure et on fait le point sur la densité." },
+    ],
+  }),
+);
+/** Le microneedling, seul ou en cure, ne se combine à aucun autre soin le même jour. */
+export const seSuffit = (ids: string[]) => ids.length > 1 && ids.some((id) => id === "microneedling" || id === "cure-microneedling");
 
 export const SOINS: Soin[] = LISTE.map((s) => { const p = PHOTOS[s.id as keyof typeof PHOTOS]; return { ...s, image: p.src, pos: p.pos }; });
 export const soin = (id: string) => SOINS.find((s) => s.id === id);

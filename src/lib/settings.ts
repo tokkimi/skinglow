@@ -33,16 +33,25 @@ export async function readSettings(): Promise<Settings> {
 export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "complement" | "cure" | "duration" | "visible">;
 const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël" } };
 
+const VIDE = { price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true };
+/** Une cure prend son prix sur le soin répété ; l'écart avec les séances à l'unité s'affiche comme une économie. */
+const cures = (list: SoinPublic[]) => list.map((s) => {
+  const b = s.cure_de && list.find((x) => x.id === s.cure_de!.soin);
+  if (!b) return s;
+  const prix = b.cure == null ? null : Number(b.cure), unite = b.price == null ? 0 : Number(b.price) * s.cure_de!.seances;
+  return { ...s, ...VIDE, duration: b.duration, visible: b.visible && prix != null, price: prix == null ? null : Math.max(prix, unite), promo: prix != null && unite > prix ? prix : null, promo_label: "les 3 séances" };
+});
+
 export async function readSoins(): Promise<SoinPublic[]> {
   const rows = new Map((await db.list<SoinRow>("soins")).map((r) => [r.id, r]));
-  return SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true, ...BASE[s.id], ...rows.get(s.id) }));
+  return cures(SOINS.map((s) => ({ ...s, ...VIDE, ...BASE[s.id], ...rows.get(s.id) })));
 }
 
 const cached = unstable_cache(async () => ({ settings: await readSettings(), soins: (await readSoins()).filter((s) => s.visible) }), ["public"], { tags: ["public"], revalidate: 600 });
 
 /** Ce que voit le public : jamais bloqué par la base. En démonstration, seules les valeurs réelles s'affichent. */
 export async function publicData() {
-  const fallback = { settings: DEFAULTS, soins: SOINS.map((s) => ({ ...s, price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true, ...BASE[s.id] })) as SoinPublic[] };
+  const fallback = { settings: DEFAULTS, soins: cures(SOINS.map((s) => ({ ...s, ...VIDE, ...BASE[s.id] })) as SoinPublic[]).filter((s) => s.visible) };
   if (DEMO) return fallback;
   try { return await cached(); } catch (e) { console.error("public data", e); return fallback; }
 }

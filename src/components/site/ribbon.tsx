@@ -8,7 +8,8 @@ const SPEED = 34; // pixels par seconde
 
 /** Ruban des soins : défile sans fin, se laisse faire au doigt, à la souris et aux flèches. */
 export function Ribbon() {
-  const { soins, opened } = useSoins();
+  const { soins: tous, opened } = useSoins();
+  const soins = tous.filter((s) => !s.cure_de);
   const ref = useRef<HTMLUListElement>(null);
   const hold = useRef(0), hover = useRef(false), stop = useRef(false), moved = useRef(false);
   stop.current = opened;

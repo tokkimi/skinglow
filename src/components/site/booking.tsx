@@ -5,6 +5,7 @@ import { book } from "@/app/(site)/rendez-vous/actions";
 import { longDay } from "@/lib/dates";
 import { Close } from "./icons";
 import { cachedAgenda, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
+import { seSuffit } from "@/content/soins";
 import { MAX_CART, useSoins } from "./soins-provider";
 import { Ligne, Total } from "./total";
 
@@ -40,7 +41,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   // Chaque soin compte pour sa durée réglée dans l'admin, une heure par défaut.
   const duration = Math.max(30, list.reduce((n, s) => n + (s.duration ?? 60), 0));
   const sure = data?.sure ?? false;
-  const alone = picked.includes("microneedling") && picked.length > 1;
+  const alone = seSuffit(picked);
   const when = `${longDay(day || "2026-01-01")} à ${time}`;
   const toggle = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-MAX_CART)); setTime(""); };
   const names = list.map((s) => s.nom).join(", ");

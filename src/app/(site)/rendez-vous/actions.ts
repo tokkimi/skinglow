@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { SOINS } from "@/content/soins";
+import { seSuffit, SOINS } from "@/content/soins";
 import { toInstant } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type Client } from "@/lib/db";
 import { currentAccount } from "@/lib/account";
@@ -40,7 +40,7 @@ export async function book(input: BookingInput): Promise<{ ok: true; token: stri
   const h = { headers: await headers() } as unknown as Request;
   if (!rateLimit(`book:${clientIp(h)}`, 5, 3600_000)) return { ok: false, error: "Trop de demandes envoyées. Écrivez-nous sur WhatsApp." };
   const d = parsed.data;
-  if (d.soins.includes("microneedling") && d.soins.length > 1) return { ok: false, error: "Le microneedling se pratique seul. Réservez vos autres soins à une autre date." };
+  if (seSuffit(d.soins)) return { ok: false, error: "Le microneedling se pratique seul. Réservez vos autres soins à une autre date." };
   try {
     const s = await readSettings();
     const duration = await visitLength(d.soins);
