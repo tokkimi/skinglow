@@ -33,7 +33,7 @@ export async function readSettings(): Promise<Settings> {
 }
 
 export type SoinPublic = Soin & Pick<SoinRow, "price" | "promo" | "promo_label" | "complement" | "cure" | "duration" | "visible">;
-const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël" } };
+const BASE: Record<string, Partial<SoinRow>> = { "korean-glass-skin": { price: 180, promo: 150, promo_label: "Promo de Noël" }, nanoneedling: { visible: false } };
 
 const VIDE = { price: null, promo: null, promo_label: "", complement: null, cure: null, duration: null, visible: true };
 const prixDe = (s: { price: number | null; promo: number | null }) => (s.price == null ? null : Number(s.promo ?? s.price));
@@ -84,7 +84,7 @@ export async function readSoins(): Promise<SoinPublic[]> {
 const cached = unstable_cache(async () => {
   const settings = await readSettings(), soins = await readSoins(), rows = await db.list<SoinRow>("soins");
   return { settings, soins: soins.filter((s) => s.visible), autres: [...soins.filter((s) => !s.visible), ...rows.flatMap((r) => (r.fiche?.archive ? [{ id: r.id, nom: r.fiche.nom }] : []))].map(({ id, nom }) => ({ id, nom })) };
-}, ["public-v2"], { tags: ["public"], revalidate: 600 });
+}, ["public-v3"], { tags: ["public"], revalidate: 600 });
 
 /** Ce que voit le public : jamais bloqué par la base. En démonstration, seules les valeurs réelles s'affichent. */
 export async function publicData() {

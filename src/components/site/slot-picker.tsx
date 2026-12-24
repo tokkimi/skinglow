@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { longDay, weekday } from "@/lib/dates";
+import { longDay, weekday, heures } from "@/lib/dates";
 import type { Hours } from "@/lib/settings";
 import { openDays } from "@/lib/slots";
 import { Arrow } from "./icons";
@@ -8,7 +8,7 @@ import { Arrow } from "./icons";
 type Me = { first_name: string; last_name: string; email: string; phone: string; remind_by: "whatsapp" | "email" };
 export type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
 const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
-export const heures = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, "0")}` : ""}`);
+export { heures };
 
 /** L'agenda est lu d'avance, pour s'afficher dès l'ouverture de la pop-up, puis rafraîchi derrière. */
 let last: { data: Agenda; at: number } | null = null, flying: Promise<Agenda> | null = null;

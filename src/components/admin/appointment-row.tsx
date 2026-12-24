@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { notify, propose, setStatus, visitLink, withdraw, type State } from "@/app/admin/actions";
 import { noms } from "@/content/soins";
-import { dayOf, longDay, shortDay, timeOf } from "@/lib/dates";
+import { dayOf, longDay, shortDay, timeOf, heures } from "@/lib/dates";
 import type { Appointment, ApptStatus, Client } from "@/lib/db";
 import { change } from "@/lib/change";
 import { ANNULE, avecLien, fill, intl, PROPOSE } from "@/lib/message";
@@ -72,7 +72,7 @@ export function Sheet({ a: row, client: c, clients, soins, settings, canMail, cl
   return (
     <div>
       <p className="t3 first-letter:uppercase">{when(a)}</p>
-      <p className="mt-1 text-ink-soft">{noms(a.soins)}, {a.duration} min</p>
+      <p className="mt-1 text-ink-soft">{noms(a.soins)}, {heures(a.duration)}</p>
       <p className={`mt-1 text-[0.875rem] ${a.status === "demande" ? "font-medium text-cocoa" : "text-muted"}`}>{STATUS[a.status]}</p>
       <ChangeNote a={a} />
       <div className="mt-5 border-t border-line pt-5">

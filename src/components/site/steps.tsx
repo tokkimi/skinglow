@@ -18,7 +18,7 @@ export function Steps({ etapes, soin }: { etapes: Etape[]; soin: string }) {
   useEffect(() => { if (at != null) ref.current?.showModal(); }, [at]);
   return (
     <>
-      <ol className="grid w-full max-w-[28rem]" style={{ gridTemplateColumns: `repeat(${etapes.length}, minmax(0, 1fr))` }}>
+      <ol className={`grid w-full max-w-[28rem] ${etapes.length > 3 ? "grid-cols-2 gap-y-5 sm:grid-cols-4" : ""}`} style={etapes.length > 3 ? undefined : { gridTemplateColumns: `repeat(${etapes.length}, minmax(0, 1fr))` }}>
         {etapes.map((x, i) => (
           <li key={x.titre}>
             <button type="button" aria-haspopup="dialog" onClick={() => setAt(i)} className="flex w-full flex-col items-center px-1 text-center">

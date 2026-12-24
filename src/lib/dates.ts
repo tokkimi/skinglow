@@ -33,3 +33,5 @@ export function amount(n: number) {
   return `${n < 0 ? "−" : ""}${i.replace(/\B(?=(\d{3})+$)/g, "’")}${d === "00" ? "" : `.${d}`}`;
 }
 export const chf = (n: number) => `${amount(n)}\u00a0CHF`;
+/** 75 devient « 1 h 15 ». */
+export const heures = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, "0")}` : ""}`);
