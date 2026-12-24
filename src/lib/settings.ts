@@ -4,7 +4,7 @@ import { db, DEMO, type SoinRow } from "./db";
 import { today } from "./dates";
 import { cureDe, inscrire, SOINS, type Soin } from "@/content/soins";
 
-/** `to` : heure du dernier rendez-vous de la journée. `pause` : le cabinet n'est pas disponible entre ces deux heures. */
+/** `to` : fin de journée, tous les soins sont terminés. `pause` : le cabinet n'est pas disponible entre ces deux heures. */
 export type Hours = ({ from: string; to: string; pause?: { from: string; to: string } } | null)[];
 export type Settings = {
   phone: string; email: string; instagram: string;

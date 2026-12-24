@@ -15,7 +15,7 @@ export default async function Reglages({ searchParams }: PageProps<"/admin/regla
       <h1 className="t2">Réglages</h1>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         {box("Adresse et contact", "Le plan du site se recale tout seul sur l’adresse.", <ContactForm s={s} />)}
-        {box("Horaires", "Le premier et le dernier rendez-vous de chaque jour. Le site suit dès l’enregistrement, et les pauses s’affichent dans Google Agenda.", <HoursForm s={s} />)}
+        {box("Horaires", "Le dernier soin se termine toujours avant la fin de journée. Le site suit dès l’enregistrement, et les pauses s’affichent dans Google Agenda.", <HoursForm s={s} />)}
         {box("Google Agenda", "Chaque rendez-vous pris, déplacé ou annulé se met à jour dans votre agenda. Ce que vous y notez comme « Occupé » bloque les créneaux du site.", <>
           {q.google && RETOUR[String(q.google)] && <p role="status" className="mb-4">{RETOUR[String(q.google)]}</p>}
           {linked ? <form action={disconnectGoogle} className="flex flex-wrap items-center gap-4"><span className="text-success">Agenda connecté</span><button className="btn btn-xs">Déconnecter</button></form>

@@ -349,7 +349,7 @@ export async function saveSettings(_: State, f: FormData): Promise<State> {
     next.slot = [15, 30, 45, 60].find((n) => n === num(f.get("slot"))) ?? 30;
     const faux: string[] = [];
     next.hours = Array.from({ length: 7 }, (_, i) => { const from = str(f, `from${i}`, 5), to = str(f, `to${i}`, 5); const a = str(f, `pa${i}`, 5), b = str(f, `pb${i}`, 5);
-      if (f.get(`open${i}`) !== "on" || !from || !to || from > to) return null;
+      if (f.get(`open${i}`) !== "on" || !from || !to || from >= to) return null;
       if (a && b && !(from <= a && a < b && b <= to)) faux.push(JOURS[i]);
       return { from, to, ...(a && b ? { pause: { from: a, to: b } } : {}) };
     });

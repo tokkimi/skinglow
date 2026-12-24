@@ -92,7 +92,7 @@ const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dima
 export function HoursForm({ s }: { s: Settings }) {
   return (
     <Form live action={saveSettings} submit="Enregistrer les horaires">
-      <div className="mb-2 grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-[0.75rem] text-muted sm:gap-3"><span /><span>Premier</span><span>Dernier</span></div>
+      <div className="mb-2 grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-[0.75rem] text-muted sm:gap-3"><span /><span>Début</span><span>Fin</span></div>
       <div className="grid gap-4">{DAYS.map((d, i) => <DayHours key={`${d}${JSON.stringify(s.hours[i])}`} d={d} i={i} h={s.hours[i]} />)}</div>
       <label className="my-6 block"><span className="label">Un créneau proposé toutes les</span><select className="field" name="slot" defaultValue={s.slot}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></label>
     </Form>
@@ -104,7 +104,7 @@ function DayHours({ d, i, h }: { d: string; i: number; h: Settings["hours"][numb
   return (
     <div className="grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
       <label className="flex items-center gap-2.5"><input type="checkbox" name={`open${i}`} checked={open} onChange={(e) => setOpen(e.target.checked)} className="size-[1.15rem] accent-[var(--cocoa)]" />{d}</label>
-      {open ? <>{T({ n: `from${i}`, l: "premier rendez-vous", v: h?.from ?? "09:00" })}{T({ n: `to${i}`, l: "dernier rendez-vous", v: h?.to ?? "18:00" })}</> : <span className="col-span-2 py-3 text-muted">Fermé</span>}
+      {open ? <>{T({ n: `from${i}`, l: "début de journée", v: h?.from ?? "09:00" })}{T({ n: `to${i}`, l: "fin de journée", v: h?.to ?? "18:00" })}</> : <span className="col-span-2 py-3 text-muted">Fermé</span>}
       {open && (pause
         ? <><span className="text-[0.8125rem] text-ink-soft">Pause<button type="button" className="link ml-2 text-muted" onClick={() => setPause(false)}>Retirer</button></span>{T({ n: `pa${i}`, l: "début de la pause", v: h?.pause?.from ?? "12:00" })}{T({ n: `pb${i}`, l: "fin de la pause", v: h?.pause?.to ?? "13:00" })}</>
         : <button type="button" className="link col-start-2 col-span-2 w-fit text-[0.8125rem] text-muted" onClick={() => setPause(true)}>Ajouter une pause</button>)}
