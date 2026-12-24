@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { noms } from "@/content/soins";
+import { readSoins } from "./settings";
 import { addDays, toInstant, today } from "./dates";
 import { db, DEMO, type Appointment, type Client } from "./db";
 
@@ -68,6 +69,7 @@ export async function push(id: string) {
       return;
     }
     const c = await db.one<Client>("clients", { id: a.client_id });
+    await readSoins(); // pour les noms des prestations ajoutées
     const event = {
       summary: `${c?.first_name ?? ""} ${c?.last_name ?? ""}, ${noms(a.soins)}`.trim(),
       description: [c?.phone, c?.email, a.note].filter(Boolean).join("\n"),

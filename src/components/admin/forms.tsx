@@ -80,8 +80,8 @@ export function SoinForm({ s }: { s: SoinPublic }) {
       <label><span className="label">Durée (min)</span><input className="field" name="duration" inputMode="numeric" defaultValue={s.duration ?? ""} /></label>
       <label><span className="label">Prix promo</span><input className="field" name="promo" inputMode="decimal" defaultValue={s.promo ?? ""} /></label>
       <label><span className="label">Nom de la promo</span><input className="field" name="promo_label" defaultValue={s.promo_label} /></label>
-      <label><span className="label">En complément</span><input className="field" name="complement" inputMode="decimal" defaultValue={s.complement ?? ""} /></label>
-      <label><span className="label">Cure de 3 séances</span><input className="field" name="cure" inputMode="decimal" defaultValue={s.cure ?? ""} /></label>
+      {!s.cure_de && <><label><span className="label">En complément</span><input className="field" name="complement" inputMode="decimal" defaultValue={s.complement ?? ""} /></label>
+      <label><span className="label">Cure de 3 séances</span><input className="field" name="cure" inputMode="decimal" defaultValue={s.cure ?? ""} /></label></>}
       <label className="col-span-full flex items-center gap-3"><input type="checkbox" name="visible" defaultChecked={s.visible} className="size-[1.15rem] accent-[var(--cocoa)]" />Visible sur le site</label>
     </Form>
   );

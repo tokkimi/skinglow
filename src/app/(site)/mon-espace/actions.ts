@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { soin } from "@/content/soins";
+import { connu } from "@/content/soins";
 import { closeAccount, currentAccount, DEMO_EMAIL, openAccount } from "@/lib/account";
 import { checkPassword, hashPassword } from "@/lib/auth";
 import { db, DEMO, type Account, type Appointment } from "@/lib/db";
@@ -10,7 +10,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 type State = { ok?: string; error?: string } | null;
 const SOON = "Les comptes ouvrent très bientôt. Votre wishlist et votre panier sont gardés sur cet appareil.";
-const ids = z.array(z.string()).max(30).transform((a) => [...new Set(a)].filter((x) => soin(x)));
+const ids = z.array(z.string()).max(30).transform((a) => [...new Set(a)].filter((x) => connu(x)));
 const lists = z.object({ wishlist: ids, cart: ids.transform((a) => a.slice(0, 5)) });
 const parse = (v: unknown) => { try { return lists.parse(JSON.parse(String(v))); } catch { return { wishlist: [], cart: [] }; } };
 const limited = async (k: string) => !rateLimit(`${k}:${clientIp({ headers: await headers() } as Request)}`, 8, 900_000);

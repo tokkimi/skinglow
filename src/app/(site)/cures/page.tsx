@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Les cures", description: "Cures de 3
 
 const ETAPES = [
   ["Vous réservez la première séance", "Choisissez votre cure et votre horaire en ligne, comme pour un soin."],
-  ["On fixe la suite ensemble", "Les deux autres dates se décident au cabinet, selon la réaction de votre peau ou de votre cuir chevelu."],
+  ["On fixe la suite ensemble", "Les dates suivantes se décident au cabinet, selon la réaction de votre peau ou de votre cuir chevelu."],
   ["On suit l’évolution", "Chaque séance s’adapte à la précédente, et on fait le point à la fin."],
 ];
 

@@ -12,14 +12,15 @@ import { Price } from "./site/price";
 import { Ligne, Total } from "./site/total";
 import { CameraIcon, Close, Heart } from "./site/icons";
 import { MAX_CART, SoinLink, useSoins } from "./site/soins-provider";
-import { SOINS } from "@/content/soins";
+import { chf } from "@/lib/dates";
+import type { SoinPublic } from "@/lib/settings";
 import { Photo } from "./site/photo";
 import { SkinScoreRing } from "./scan/skin-score";
 import { SCAN as t } from "@/content/skin-scan";
 import type { FaceLandmarkPoint } from "@/lib/face-mesh/faceMesh.types";
 import { moduleToZoneResults, zonesForModules } from "@/lib/face-mesh/faceMesh.utils";
 import { detectFaceScanMarkers, type FaceScanMarker } from "@/lib/face-mesh/faceScanMarkers";
-import { recommend } from "@/lib/recommend";
+import { cureConseillee, recommend } from "@/lib/recommend";
 import { MODULES, type ModuleFinding, type SkinAnalysis } from "@/lib/skin/engine";
 
 type Size = { width: number; height: number };
@@ -46,7 +47,7 @@ async function locate(url: string) {
   try { return { landmarks: (f.detect(i).faceLandmarks?.[0] ?? []) as FaceLandmarkPoint[], size: { width: i.naturalWidth, height: i.naturalHeight } }; } finally { f.close(); }
 }
 
-export function SkinScanner({ visible }: { visible: string[] }) {
+export function SkinScanner() {
   const [phase, setPhase] = React.useState<Phase>("accueil");
   const [consent, setConsent] = React.useState(false);
   const [step, setStep] = React.useState(0);
@@ -90,7 +91,7 @@ export function SkinScanner({ visible }: { visible: string[] }) {
   const input = <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void run(f); }} />;
 
   if (phase === "resultat" && analysis && shot)
-    return <section ref={top} className="wrap scroll-mt-20 pb-24 pt-8 lg:pt-14">{input}<Result a={analysis} shot={shot} markers={markers} visible={visible} again={() => setPhase("camera")} /></section>;
+    return <section ref={top} className="wrap scroll-mt-20 pb-24 pt-8 lg:pt-14">{input}<Result a={analysis} shot={shot} markers={markers} again={() => setPhase("camera")} /></section>;
 
   if (phase === "accueil")
     return (
@@ -159,8 +160,10 @@ function Face({ shot, markers, modules, only, className }: { shot: Shot; markers
 const etat = (m: ModuleFinding) => (!m.observable ? "Non visible" : { low: "Équilibré", medium: "À surveiller", attention: "Priorité" }[m.severity]);
 
 /** Le bilan : une zone par écran, avec ses soins juste dessous. */
-function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: Shot; markers: FaceScanMarker[]; visible: string[]; again: () => void }) {
-  const reco = React.useMemo(() => recommend(a, visible), [a, visible]);
+function Result({ a, shot, markers, again }: { a: SkinAnalysis; shot: Shot; markers: FaceScanMarker[]; again: () => void }) {
+  const { soins } = useSoins();
+  const reco = React.useMemo(() => recommend(a, soins), [a, soins]);
+  const cure = React.useMemo(() => cureConseillee(reco, soins), [reco, soins]);
   const zones = reco.flagged;
   const calm = React.useMemo(() => MODULES.map((id) => a.modules.find((m) => m.id === id)!).filter((m) => m && !zones.includes(m)), [a, zones]);
   const pages = zones.length + 1;
@@ -190,7 +193,7 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
                 <div className="flex items-baseline justify-between gap-4"><h2 className="t2">{t.modules[m.id].name}</h2><span className="shrink-0 text-[0.8125rem] text-cocoa">{etat(m)}</span></div>
                 <span className="in mt-3 block h-3 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>
                 <p className="mt-4 text-ink-soft">{m.note || t.modulePriorityFallback}</p>
-                <Remedes m={m} visible={visible} calme={reco.calme} avis={reco.avis} />
+                <Remedes m={m} soins={soins} calme={reco.calme} avis={reco.avis} />
                 <details className="mt-5 border-t border-line pt-3"><summary className="link w-fit text-[0.8125rem] text-muted">Mes gestes au quotidien</summary><ul className="mt-2 text-ink-soft">{t.dailyActions[m.id].map((x) => <li key={x} className="border-b border-line py-2.5 last:border-0">{x}</li>)}</ul></details>
               </div>
             </div>
@@ -208,6 +211,7 @@ function Result({ a, shot, markers, visible, again }: { a: SkinAnalysis; shot: S
         </section>
       </div>
 
+      {cure && <CureConseillee cure={cure.cure} pour={cure.pour} />}
       <Recap avis={reco.avis} />
       <button type="button" onClick={again} className="link mx-auto mt-8 block text-muted">Refaire une photo</button>
       <p className="small mx-auto mt-4 max-w-[34rem] text-center">Lecture cosmétique faite à partir d’une seule photo. Elle ne remplace pas un avis médical.</p>
@@ -228,9 +232,9 @@ function Balls({ count, at, go, names }: { count: number; at: number; go: (i: nu
   );
 }
 
-function Remedes({ m, visible, calme, avis }: { m: ModuleFinding; visible: string[]; calme: boolean; avis: boolean }) {
+function Remedes({ m, soins, calme, avis }: { m: ModuleFinding; soins: SoinPublic[]; calme: boolean; avis: boolean }) {
   if (avis) return <p className="mt-5 border-t border-line pt-4 text-ink-soft">Montrez d’abord ce point à un dermatologue. Skin Glow reste disponible pour en parler avec vous.</p>;
-  const list = SOINS.filter((s) => visible.includes(s.id) && s.cible[m.id] && !(calme && s.intensif)).sort((x, y) => (y.cible[m.id] ?? 0) - (x.cible[m.id] ?? 0)).slice(0, 2);
+  const list = soins.filter((s) => !s.cure_de && !s.zone_de && s.cible[m.id] && !(calme && s.intensif)).sort((x, y) => (y.cible[m.id] ?? 0) - (x.cible[m.id] ?? 0)).slice(0, 2);
   return (
     <>
       <h3 className="mt-5 border-t border-line pt-4 font-medium">{list.length > 1 ? "Les soins pour cette zone" : "Le soin pour cette zone"}</h3>
@@ -252,6 +256,25 @@ function SoinCard({ id }: { id: string }) {
       <Price s={s} className="mt-2.5 text-[0.875rem]" />
       <button type="button" aria-pressed={on} onClick={() => wish(id)} className="btn mt-3 w-full"><span className={on ? "text-cocoa" : ""}><Heart on={on} /></span>{on ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button>
     </div>
+  );
+}
+
+/** Une cure, quand plusieurs séances ont plus de sens qu'une seule. */
+function CureConseillee({ cure: s, pour }: { cure: SoinPublic; pour: ModuleFinding[] }) {
+  const { wishlist, wish, soins } = useSoins();
+  const on = wishlist.includes(s.id), n = s.cure_de!.seances, base = soins.find((x) => x.id === s.cure_de!.soin);
+  return (
+    <section className="up mx-auto mb-10 mt-2 max-w-[34rem] p-3">
+      <SoinLink id={s.id} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-[1.25rem]"><Photo src={s.image} pos={s.pos} sizes="(min-width: 640px) 32rem, 92vw" className="aspect-[2/1] w-full" /></SoinLink>
+      <div className="px-3 pb-4 pt-6 text-center sm:px-6">
+        <h2 className="t2 !text-[1.5rem]">Pour aller plus loin, une cure</h2>
+        <p className="mt-3 text-ink-soft">{new Intl.ListFormat("fr").format(pour.slice(0, 3).map((m) => t.modules[m.id].name.toLowerCase())).replace(/^./, (c) => c.toUpperCase())} : le résultat se construit sur plusieurs séances.</p>
+        <p className="t3 mt-5">{s.nom}</p>
+        {s.price != null && <p className="mt-1">{chf(Number(s.promo ?? s.price))} <span className="small">les {n} séances{s.promo != null && base?.price != null ? `, au lieu de ${chf(Number(s.price))}` : ""}</span></p>}
+        <div className="mt-5 grid grid-cols-2 gap-3"><button type="button" aria-pressed={on} onClick={() => wish(s.id)} className="btn btn-primary !px-2">{on ? "Cure choisie" : "Choisir la cure"}</button><SoinLink id={s.id} className="btn !px-2">Découvrir</SoinLink></div>
+        <p className="small mt-4">{base ? "Elle remplace la séance seule dans votre wishlist. " : ""}Le choix se confirme au cabinet, en regardant votre peau.</p>
+      </div>
+    </section>
   );
 }
 

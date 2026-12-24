@@ -16,7 +16,7 @@ export default async function RendezVous() {
   const [google, linked] = await Promise.all([pull(addDays(t, -31), addDays(t, 185)), googleConnected()]);
   const [appts, clients, settings, all] = await Promise.all([db.list<Appointment>("appointments"), db.list<Client>("clients"), readSettings(), readSoins()]);
   const byId = new Map(clients.map((c) => [c.id, c]));
-  const props = { clients, soins: all.map(({ id, nom, duration }) => ({ id, nom, duration })), settings, canMail: canMail() };
+  const props = { clients, soins: all.filter((s) => !s.zones).map(({ id, nom, duration }) => ({ id, nom, duration })), settings, canMail: canMail() };
   const waiting = appts.filter((a) => a.status === "demande").sort((a, b) => a.created_at.localeCompare(b.created_at));
   const fresh = appts.filter(isNew).sort((a, b) => b.created_at.localeCompare(a.created_at));
   // L'agenda s'ouvre sur aujourd'hui, ou sur le prochain rendez-vous.

@@ -6,7 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 /** Vrai tant que les tables ne sont pas installées (DB_READY=1) : l'admin montre alors des données fictives. */
 export const DEMO = !(process.env.DB_READY === "1" && process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.APP_SECRET);
 
-type Table = "settings" | "admin" | "soins" | "accounts" | "clients" | "appointments" | "invoices" | "expenses" | "events";
+type Table = "settings" | "admin" | "soins" | "accounts" | "clients" | "appointments" | "invoices" | "expenses" | "events" | "photos";
 type Op = "list" | "insert" | "update" | "upsert" | "delete" | "stats";
 
 const store = globalThis as unknown as { sgDemo?: Promise<PGlite> };
@@ -64,7 +64,9 @@ export type Invoice = {
   paid_at: string | null; method: string; note: string; created_at: string;
 };
 export type Expense = { id: string; date: string; supplier: string; category: string; amount: number; vat: number; note: string; created_at: string };
-export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; complement: number | null; cure: number | null; duration: number | null; visible: boolean };
+/** Une prestation créée dans l'admin. `soin` : celui que la cure répète. */
+export type Fiche = { nom: string; groupe: "cures" | "complets" | "texture" | "cibles"; court: string; texte: string; image: string; cible: string[]; intensif: boolean; seances?: number; soin?: string; archive?: boolean };
+export type SoinRow = { id: string; price: number | null; promo: number | null; promo_label: string; complement: number | null; cure: number | null; duration: number | null; visible: boolean; fiche?: Fiche | null };
 type Count = { label: string; n: number };
 export type Stats = {
   days: { day: string; visitors: number; views: number; scans: number }[];

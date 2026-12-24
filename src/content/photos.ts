@@ -28,6 +28,7 @@ export const PHOTOS = {
   "microkystes": { src: "/photos/microkystes.jpg", pos: "50% 50%" },
   "drainage-lymphatique": { src: "/photos/drainage-lymphatique.jpg", pos: "50% 42%" },
   "hydralips": { src: "/photos/hydralips.jpg", pos: "50% 30%" },
+  "cure-peeling-corps": { src: "/photos/peeling-corps.jpg", pos: "50% 48%" },
   "peeling-corps": { src: "/photos/peeling-corps.jpg", pos: "50% 48%" },
   "skin-glow-hair-restore": { src: "/photos/hair-restore.jpg", pos: "50% 38%" },
 } as const;

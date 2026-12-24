@@ -20,7 +20,7 @@ export function Total({ list, className = "" }: { list: SoinPublic[]; className?
       {c.economie > 0 && <p className="mt-1.5 flex justify-between gap-4 text-ink-soft"><span>Votre économie</span><span>{chf(c.economie)}</span></p>}
       <p className="mt-2.5 flex items-baseline justify-between gap-4 text-[1.0625rem] font-medium"><span>{c.sans.length && !rien ? "Total provisoire" : "Total"}</span><span>{rien ? "À confirmer" : chf(c.total)}</span></p>
       {c.sans.length > 0 && !rien && <p className="small mt-1.5">Sans {c.sans.map((s) => s.nom).join(", ")} : Skin Glow vous confirme {c.sans.length > 1 ? "ces prix" : "ce prix"}.</p>}
-      {list.some((s) => s.cure_de) && <p className="small mt-1.5">Vous réservez la première séance de la cure. Les deux suivantes se fixent ensemble au cabinet.</p>}
+      {list.some((s) => s.cure_de) && <p className="small mt-1.5">Vous réservez la première séance de la cure. Les suivantes se fixent ensemble au cabinet.</p>}
     </div>
   );
 }

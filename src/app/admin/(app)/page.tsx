@@ -39,7 +39,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
       </section>
     );
   };
-  const props = { clients, soins: soins.map(({ id, nom, duration }) => ({ id, nom, duration })), settings, canMail: canMail() };
+  const props = { clients, soins: soins.filter((s) => !s.zones).map(({ id, nom, duration }) => ({ id, nom, duration })), settings, canMail: canMail() };
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-5">

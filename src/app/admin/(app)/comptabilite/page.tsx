@@ -30,7 +30,7 @@ export default async function Compta({ searchParams }: PageProps<"/admin/comptab
   const group = (rows: [string, number][]) => [...rows.reduce((m, [k, v]) => m.set(k, (m.get(k) ?? 0) + v), new Map<string, number>())].sort((x, y) => y[1] - x[1]);
   const table = (title: string, rows: [string, number][]) => <section className="up p-6"><h2 className="font-medium">{title}</h2>{rows.length ? <dl className="mt-3 text-[0.8125rem]">{rows.map(([k, v]) => <div key={k} className="flex justify-between border-b border-line py-2.5 last:border-0"><dt>{k}</dt><dd className="tabular-nums">{chf(v)}</dd></div>)}</dl> : <p className="small mt-3">Rien pour {year}.</p>}</section>;
   const bySoin = group(paid.flatMap((i) => i.lines.map((l) => [l.label, l.qty * l.price] as [string, number])));
-  const props = { clients: [...clients].sort((a, b) => a.first_name.localeCompare(b.first_name)), soins: soins.map(({ id, nom, price, promo, complement }) => ({ id, nom, price, promo, complement })), today: t, due: addDays(t, 10) };
+  const props = { clients: [...clients].sort((a, b) => a.first_name.localeCompare(b.first_name)), soins: soins.filter((s) => !s.zones).map(({ id, nom, price, promo, complement }) => ({ id, nom, price, promo, complement })), today: t, due: addDays(t, 10) };
   const list = invoices.filter((i) => i.date.startsWith(year)).sort((a, b) => b.number.localeCompare(a.number));
 
   if (from) return <><Link href="/admin/comptabilite?vue=factures" className="link small">Toutes les factures</Link><h1 className="t2 mt-3">Nouvelle facture</h1><div className="up mt-7 max-w-2xl p-6 sm:p-9"><InvoiceForm {...props} from={from} /></div></>;

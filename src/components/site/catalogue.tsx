@@ -20,7 +20,7 @@ export function Catalogue() {
     const ids = BESOINS.find(([n]) => n === besoin)?.[1];
     const note = (s: (typeof soins)[number]) => Math.max(0, ...(ids ?? []).map((i) => s.cible[i] ?? 0));
     const prix = (s: (typeof soins)[number]) => s.promo ?? s.price ?? Infinity;
-    const l = soins.filter((s) => (groupe === "tous" ? !s.cure_de : s.groupe === groupe) && (!ids || note(s) > 0));
+    const l = soins.filter((s) => !s.zone_de && (groupe === "tous" ? !s.cure_de : s.groupe === groupe) && (!ids || note(s) > 0));
     if (tri === "nom") l.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
     else if (tri === "prix+") l.sort((a, b) => prix(a) - prix(b));
     else if (tri === "prix-") l.sort((a, b) => (Number.isFinite(prix(b)) ? prix(b) : -1) - (Number.isFinite(prix(a)) ? prix(a) : -1));

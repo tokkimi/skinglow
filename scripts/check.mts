@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { dayOf, timeOf, toInstant } from "../src/lib/dates";
-import { recommend } from "../src/lib/recommend";
+import { cureConseillee, recommend } from "../src/lib/recommend";
 import { buildAnalysis, MODULES } from "../src/lib/skin/engine";
 import { openDays } from "../src/lib/slots";
-import { seSuffit, SOINS } from "../src/content/soins";
+import { bascule, seSuffit, SOINS } from "../src/content/soins";
 import { compte } from "../src/lib/tarifs";
 
 const db = new PGlite();
@@ -49,13 +49,17 @@ const all = Array(7).fill({ from: "09:00", to: "12:00" });
 const free = openDays(all, 30, 60, []); assert.deepEqual(free[0].slots, ["09:00", "09:30", "10:00", "10:30", "11:00"]);
 const busy = openDays(all, 30, 60, [{ starts_at: toInstant(free[0].day, "10:00"), duration: 60 }]); assert.deepEqual(busy[0].slots, ["09:00", "11:00"]);
 
-const ids = SOINS.map((x) => x.id);
-const scan = (o: Partial<Record<(typeof MODULES)[number], number>>, referral?: string) => recommend(buildAnalysis(MODULES.map((id) => ({ id, score: o[id] ?? 1, confidence: 0.8, observable: true })), { referral }), ids);
+const scan = (o: Partial<Record<(typeof MODULES)[number], number>>, referral?: string) => recommend(buildAnalysis(MODULES.map((id) => ({ id, score: o[id] ?? 1, confidence: 0.8, observable: true })), { referral }), SOINS);
+const cure = (o: Parameters<typeof scan>[0], r?: string) => cureConseillee(scan(o, r), SOINS)?.cure.id ?? null;
 assert.equal(scan({ spots: 6 }).soins[0].soin.id, "biorepeel");
 assert.equal(scan({ acneScars: 6, wrinkles: 6 }).soins[0].soin.id, "microneedling");
 assert.ok(scan({ redness: 8, spots: 6, radiance: 5 }).soins.every((x) => !x.soin.intensif));
 assert.equal(scan({ spots: 6 }, "avis").soins.length, 0);
 assert.equal(scan({}).soins[0].soin.id, "hydraskin");
+// Cures : une priorité ou deux points que le même soin travaille ; jamais sur peau réactive ni avec un avis médical.
+assert.equal(cure({ acneScars: 8 }), "cure-microneedling"); assert.equal(cure({ spots: 8 }), "cure-biorepeel"); assert.equal(cure({ acneScars: 5, wrinkles: 5 }), "cure-microneedling");
+assert.equal(cure({ spots: 4 }), null); assert.equal(cure({}), null); assert.equal(cure({ spots: 8, redness: 8 }), null); assert.equal(cure({ spots: 8 }, "avis"), null);
+assert.deepEqual(bascule(["biorepeel", "hydralips"], "cure-biorepeel", SOINS), ["hydralips", "cure-biorepeel"]); assert.deepEqual(bascule(["cure-biorepeel"], "biorepeel", SOINS), ["biorepeel"]);
 // Tarifs : complément, promo, soin sans prix.
 const T = { hydra: { price: 100, promo: null }, derma: { price: 60, promo: null, complement: 30 }, lips: { price: 50, promo: null, complement: 30 }, korean: { price: 180, promo: 150 }, vide: { price: null, promo: null } };
 assert.equal(compte([T.derma]).total, 60); assert.equal(compte([T.hydra, T.derma, T.lips]).total, 160); assert.equal(compte([T.lips, T.derma]).total, 90);

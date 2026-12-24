@@ -3,13 +3,13 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { noms, soin } from "@/content/soins";
+import { connu, GROUPES, noms } from "@/content/soins";
 import { METHODS } from "@/components/admin/lists";
 import { adminRow, checkPassword, closeSession, hashPassword, openSession, requireAdmin, sha } from "@/lib/auth";
 import { isClear } from "@/lib/agenda";
 import { visitUrl } from "@/lib/visit";
 import { toInstant, today } from "@/lib/dates";
-import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
+import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Fiche, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
 import { disconnect, drop, push } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { visitLines } from "@/lib/message";
@@ -18,6 +18,7 @@ import { tarifs } from "@/lib/tarifs";
 import { whatsappDoc } from "@/lib/mails";
 import { notifyFromAdmin } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { MODULES } from "@/lib/skin/engine";
 import { readSettings, readSoins, refreshPublic, type Settings } from "@/lib/settings";
 
 export type State = { ok?: string; error?: string } | null;
@@ -108,7 +109,8 @@ export async function resetAccount(_: State, f: FormData): Promise<State> {
 /* Rendez-vous */
 export async function saveAppointment(_: State, f: FormData): Promise<State> {
   await requireAdmin();
-  const id = str(f, "id"), day = str(f, "day", 10), time = str(f, "time", 5), soins = f.getAll("soins").map(String).filter((x) => soin(x));
+  await readSoins(); // pour reconnaître les prestations ajoutées
+  const id = str(f, "id"), day = str(f, "day", 10), time = str(f, "time", 5), soins = f.getAll("soins").map(String).filter((x) => connu(x));
   if (!soins.length) return { error: "Choisissez au moins un soin." };
   if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return { error: "Indiquez le jour et l’heure." };
   let client_id = str(f, "client_id");
@@ -260,12 +262,63 @@ export async function deleteExpense(f: FormData) { await requireAdmin(); await d
 export async function saveSoin(_: State, f: FormData): Promise<State> {
   await requireAdmin();
   const id = str(f, "id");
-  if (!(await readSoins()).some((s) => s.id === id && !s.cure_de)) return { error: "Soin inconnu." };
+  if (!(await readSoins()).some((s) => s.id === id && !s.zones) || (id.startsWith("cure-") && !(await db.one<SoinRow>("soins", { id }))?.fiche)) return { error: "Soin inconnu." };
   const price = num(f.get("price")), promo = num(f.get("promo"));
   if (promo != null && (price == null || promo >= price)) return { error: "Le prix promo doit être plus bas que le prix." };
   await db.upsert<SoinRow>("soins", { id, price, promo, promo_label: str(f, "promo_label", 40), complement: num(f.get("complement")), cure: num(f.get("cure")), duration: num(f.get("duration")), visible: f.get("visible") === "on" });
   refreshPublic(); done();
   return { ok: "Enregistré." };
+}
+/** Le prix d'une cure est rangé sur le soin répété. */
+export async function saveCure(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const id = str(f, "id"), s = (await readSoins()).find((x) => x.id === id && !x.zones && !x.cure_de);
+  if (!s) return { error: "Soin inconnu." };
+  await db.upsert<SoinRow>("soins", { id, price: s.price, promo: s.promo, promo_label: s.promo_label, complement: s.complement, duration: s.duration, visible: s.visible, cure: num(f.get("cure")) });
+  refreshPublic(); done();
+  return { ok: "Enregistré." };
+}
+
+/** Une prestation ajoutée par le cabinet, sans toucher au code du site. */
+export async function saveFiche(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const tous = await readSoins(), rows = await db.list<SoinRow>("soins");
+  let id = str(f, "id", 80);
+  const old = id ? rows.find((r) => r.id === id)?.fiche : undefined;
+  if (id && !old) return { error: "Prestation introuvable." };
+  const nom = str(f, "nom", 60), court = str(f, "court", 110), texte = str(f, "texte", 1500), groupe = GROUPES.find((g) => g.id === f.get("groupe"))?.id;
+  if (!nom || !court || !texte || !groupe) return { error: "Indiquez le nom, la phrase et la description." };
+  const base = groupe === "cures" ? tous.find((s) => s.id === f.get("soin") && !s.cure_de && !s.zones) : undefined;
+  const seances = Math.round(num(f.get("seances")) ?? 3);
+  if (groupe === "cures" && (seances < 2 || seances > 20)) return { error: "Une cure compte entre 2 et 20 séances." };
+  const price = num(f.get("price")), duration = num(f.get("duration"));
+  if (!id && ((price != null && price <= 0) || (duration != null && (duration < 5 || duration > 480)))) return { error: "Vérifiez le prix et la durée." };
+  let image = old?.image ?? "";
+  const photo = String(f.get("photo") ?? "");
+  if (photo) {
+    const data = photo.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/)?.[1];
+    if (!data || data.length > 850_000 || !data.startsWith("/9j/")) return { error: "Cette photo n’a pas pu être lue. Essayez-en une autre." };
+    image = `/image/${(await db.insert<{ id: string; data: string }>("photos", { data })).id}`;
+    if (old?.image) await db.remove("photos", old.image.replace("/image/", "")).catch(() => {});
+  }
+  if (!image && !base) return { error: "Ajoutez une photo." };
+  if (!id) {
+    const slug = nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "soin";
+    const pris = new Set([...tous.map((s) => s.id), ...rows.map((r) => r.id)]);
+    id = slug;
+    for (let k = 2; pris.has(id) || pris.has(`cure-${id}`); k++) id = `${slug}-${k}`;
+  }
+  const fiche: Fiche = { nom, groupe, court, texte, image, intensif: f.get("intensif") === "on", cible: base ? [] : MODULES.filter((m) => f.getAll("cible").includes(m)), ...(groupe === "cures" && { seances, soin: base?.id ?? "" }) };
+  await db.upsert<SoinRow>("soins", { id, fiche, ...(old ? {} : { price, duration, visible: true }) });
+  refreshPublic(); done();
+  return { ok: old ? "Enregistré." : "Ajoutée à la carte." };
+}
+/** Retirée du site, mais son nom reste lisible dans les anciens rendez-vous. */
+export async function archiveFiche(f: FormData) {
+  await requireAdmin();
+  const r = await db.one<SoinRow>("soins", { id: str(f, "id", 80) });
+  if (r?.fiche) { await db.upsert<SoinRow>("soins", { id: r.id, fiche: { ...r.fiche, archive: true } }); refreshPublic(); }
+  done();
 }
 export async function saveSettings(_: State, f: FormData): Promise<State> {
   await requireAdmin();

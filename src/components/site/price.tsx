@@ -7,7 +7,7 @@ export function Price({ s, className = "", plus = false }: { s: SoinPublic; clas
   return (
     <div className={className}>
     <p className="flex flex-wrap items-baseline gap-x-2.5">
-      {s.price != null && <span className="font-medium">{chf(s.promo ?? s.price)}</span>}
+      {s.price != null && <span className="font-medium">{s.zones && "dès "}{chf(s.promo ?? s.price)}</span>}
       {s.price != null && s.promo != null && <><s className="text-muted"><span className="sr-only">au lieu de </span>{chf(s.price)}</s>{s.promo_label && <span className="small">{s.promo_label}</span>}</>}
       {s.duration ? <span className="small">{s.duration} min</span> : null}
     </p>

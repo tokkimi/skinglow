@@ -5,7 +5,7 @@ import { book } from "@/app/(site)/rendez-vous/actions";
 import { longDay } from "@/lib/dates";
 import { Close } from "./icons";
 import { cachedAgenda, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
-import { seSuffit } from "@/content/soins";
+import { bascule, reservables, seSuffit } from "@/content/soins";
 import { MAX_CART, useSoins } from "./soins-provider";
 import { Ligne, Total } from "./total";
 
@@ -16,7 +16,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const { soins, booked } = useSoins();
   const [data, setData] = useState<Agenda | null>(cachedAgenda);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState(initial.slice(0, MAX_CART));
+  const [picked, setPicked] = useState(reservables(initial.map((id) => soins.find((s) => s.id === id)).filter((s) => s != null)).map((s) => s.id).slice(0, MAX_CART));
   const [choose, setChoose] = useState(!initial.length);
   const [step, setStep] = useState<"agenda" | "vous" | "merci">("agenda");
   const [day, setDay] = useState("");
@@ -43,7 +43,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const sure = data?.sure ?? false;
   const alone = seSuffit(picked);
   const when = `${longDay(day || "2026-01-01")} à ${time}`;
-  const toggle = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-MAX_CART)); setTime(""); };
+  const toggle = (id: string) => { setPicked(bascule(picked, id, soins).slice(-MAX_CART)); setTime(""); };
   const names = list.map((s) => s.nom).join(", ");
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -103,7 +103,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
 
       {step === "agenda" && (
         <>
-          {choose && <div className="mt-5 grid auto-rows-fr grid-cols-2 gap-3">{soins.map((s) => <button key={s.id} type="button" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)} className="pick min-h-12 px-2 py-2 text-[0.8125rem]">{s.nom}</button>)}</div>}
+          {choose && <div className="mt-5 grid auto-rows-fr grid-cols-2 gap-3">{reservables(soins).map((s) => <button key={s.id} type="button" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)} className="pick min-h-12 px-2 py-2 text-[0.8125rem]">{s.nom}</button>)}</div>}
           {!data && !failed && <p className="py-14 text-center text-muted" role="status">Lecture de l’agenda</p>}
           {failed && <p className="py-10 text-center" role="alert">L’agenda ne répond pas. <button type="button" className="link" onClick={() => void load().catch(() => setFailed(true))}>Réessayer</button></p>}
           {data && (

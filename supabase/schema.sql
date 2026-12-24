@@ -16,6 +16,10 @@ create table if not exists sg.soins (
 );
 -- Prix quand le soin s'ajoute à un autre, et prix de la cure de 3 séances.
 alter table sg.soins add column if not exists complement numeric, add column if not exists cure numeric;
+-- Texte d'une prestation ajoutée depuis l'admin (nom, catégorie, photo…). Vide pour les soins livrés avec le site.
+alter table sg.soins add column if not exists fiche jsonb;
+-- Photos envoyées depuis l'admin (JPEG en base 64), servies par /image/<id>.
+create table if not exists sg.photos (id uuid primary key default gen_random_uuid(), data text not null, created_at timestamptz not null default now());
 
 -- Espace client : la cliente ne voit que les rendez-vous rattachés à son compte.
 create table if not exists sg.accounts (
@@ -93,6 +97,7 @@ alter table sg.appointments enable row level security;
 alter table sg.invoices enable row level security;
 alter table sg.expenses enable row level security;
 alter table sg.events enable row level security;
+alter table sg.photos enable row level security;
 
 -- Numéros de facture continus, par année : 2026-001, 2026-002…
 create or replace function sg.number_invoice() returns trigger language plpgsql set search_path = '' as $$
@@ -150,7 +155,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_op = 'stats' then return sg.stats(least(greatest((p_data ->> 'days')::int, 1), 366)); end if;
-  if p_table not in ('settings','admin','soins','accounts','clients','appointments','invoices','expenses','events') then
+  if p_table not in ('settings','admin','soins','accounts','clients','appointments','invoices','expenses','events','photos') then
     raise exception 'unknown table';
   end if;
 

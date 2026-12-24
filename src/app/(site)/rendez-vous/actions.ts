@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { seSuffit, SOINS } from "@/content/soins";
+import { reservables, seSuffit } from "@/content/soins";
 import { toInstant } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type Client } from "@/lib/db";
 import { currentAccount } from "@/lib/account";
@@ -14,7 +14,7 @@ import { hasHours } from "@/lib/slots";
 import { record } from "@/lib/track";
 
 const schema = z.object({
-  soins: z.array(z.enum(SOINS.map((s) => s.id) as [string, ...string[]])).min(1).max(5),
+  soins: z.array(z.string().max(80)).min(1).max(5),
   day: z.string().regex(/^\d{4}-\d\d-\d\d$/),
   time: z.string().regex(/^\d\d:\d\d$/),
   first_name: z.string().trim().min(1).max(60),
@@ -40,6 +40,8 @@ export async function book(input: BookingInput): Promise<{ ok: true; token: stri
   const h = { headers: await headers() } as unknown as Request;
   if (!rateLimit(`book:${clientIp(h)}`, 5, 3600_000)) return { ok: false, error: "Trop de demandes envoyées. Écrivez-nous sur WhatsApp." };
   const d = parsed.data;
+  const { soins: ouverts } = await publicData();
+  if (!d.soins.every((id) => reservables(ouverts).some((s) => s.id === id))) return { ok: false, error: "Un des soins choisis n’est plus proposé. Rechargez la page." };
   if (seSuffit(d.soins)) return { ok: false, error: "Le microneedling se pratique seul. Réservez vos autres soins à une autre date." };
   try {
     const s = await readSettings();

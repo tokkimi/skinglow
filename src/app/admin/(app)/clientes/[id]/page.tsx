@@ -18,7 +18,7 @@ export default async function Fiche({ params }: PageProps<"/admin/clientes/[id]"
   const c = clients.find((x) => x.id === id);
   if (!c) notFound();
   const account = c.account_id ? await db.one<Account>("accounts", { id: c.account_id }) : c.email ? await db.one<Account>("accounts", { email: c.email }) : null;
-  const soins = all.map(({ id, nom, duration }) => ({ id, nom, duration }));
+  const soins = all.filter((s) => !s.zones).map(({ id, nom, duration }) => ({ id, nom, duration }));
   const spent = invoices.filter((i) => i.status === "payee").reduce((n, i) => n + Number(i.total), 0);
   return (
     <>

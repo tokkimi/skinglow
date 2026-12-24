@@ -38,6 +38,11 @@ export type Soin = {
   cheveux?: boolean;
   /** Une cure : le soin répété, et le nombre de séances. Son prix se règle sur ce soin, dans l'admin. */
   cure_de?: { soin: string; seances: number };
+  /** Soin proposé par zone : la carte montre le soin, on réserve l'une de ses zones. */
+  zones?: string[];
+  /** Une zone, et le soin auquel elle appartient. */
+  zone_de?: string;
+  zone?: string;
 };
 
 const LISTE: Omit<Soin, "image" | "pos">[] = [
@@ -208,17 +213,17 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
     cible: {},
   },
   {
-    id: "peeling-corps", nom: "Peeling du corps", groupe: "cibles",
-    court: "Aisselles, maillot externe, coudes, genoux.",
-    texte: "Un soin ciblé pour éclaircir visiblement les zones foncées du corps.",
-    principe: "Les frottements, l’épilation ou les variations hormonales foncent certaines zones du corps. Le peeling accélère le renouvellement de la peau à cet endroit précis pour laisser place à une peau plus claire et plus homogène.",
-    pour: "Les aisselles, le maillot externe, les coudes et les genoux plus foncés que le reste du corps.",
+    id: "peeling-corps", nom: "Skin Glow Body Peel", groupe: "cibles",
+    court: "Le peeling du corps : aisselles, maillot externe, dos.",
+    texte: "Un peeling corporel avancé qui cible l’hyperpigmentation, les taches brunes, les marques d’acné, les marques liées aux poils incarnés et les irrégularités de la peau. Il favorise le renouvellement cellulaire, pour retrouver progressivement une peau plus lisse, lumineuse et uniforme.",
+    principe: "Les frottements, l’épilation, l’acné ou les variations hormonales marquent certaines zones du corps. Le peeling accélère le renouvellement de la peau à cet endroit précis, pour laisser place à une peau plus homogène.",
+    pour: "Les aisselles, le maillot externe et le dos, quand ils sont tachés, marqués ou irréguliers. Les autres zones du corps se font sur devis.",
     etapes: [
-      { titre: "Définir la zone", texte: "Aisselles, maillot externe, coudes ou genoux : le protocole s’adapte à la zone et à votre peau." },
+      { titre: "Définir la zone", texte: "Aisselles, maillot externe, dos ou autre zone : le protocole s’adapte à la zone et à votre peau." },
       { titre: "Protéger", texte: "Les précautions à suivre après la séance vous sont expliquées en cabine." },
     ],
-    resultats: ["Une peau plus claire sur les zones traitées", "Un teint plus homogène"],
-    rythme: "Plusieurs séances sont généralement utiles. Leur nombre dépend de la zone et de votre peau.",
+    resultats: ["Une peau plus lisse", "Une peau plus lumineuse", "Une couleur plus uniforme sur la zone traitée"],
+    rythme: "À la séance ou en cure de 3 séances. L’intervalle est fixé ensemble, selon la zone et votre peau.",
     apres: "Une rougeur passagère est possible. Évitez l’épilation, le déodorant parfumé et le soleil sur la zone, selon les consignes données en cabine.",
     deconseille: "Déconseillé en cas de grossesse, d’allaitement, d’infection, de peau lésée ou de traitement à l’isotrétinoïne.",
     cible: {},
@@ -278,10 +283,57 @@ LISTE.unshift(
       { titre: "Troisième séance", texte: "On termine la cure et on fait le point sur la densité." },
     ],
   }),
+  cure("peeling-corps", {
+    nom: "Cure Body Peel", court: "3 séances pour les taches et les marques du corps.",
+    texte: "Une cure de 3 séances pour les taches brunes, les marques d’acné et les marques liées aux poils incarnés, sur la zone de votre choix.",
+    principe: "Une zone foncée s’est installée avec le temps, et elle s’atténue de la même façon : chaque peeling accompagne un nouveau cycle de renouvellement de la peau.",
+    etapes: [
+      { titre: "Première séance", texte: "On regarde la zone ensemble, on vous explique les précautions et on réalise le premier peeling." },
+      { titre: "Deuxième séance", texte: "Le peeling est adapté à la réaction de votre peau." },
+      { titre: "Troisième séance", texte: "On termine le travail sur l’uniformité et on fait le point ensemble." },
+    ],
+  }),
 );
+/** Les zones d'un soin du corps : chacune a son prix à la séance et en cure. */
+const ZONES: Record<string, [id: string, nom: string][]> = { "peeling-corps": [["aisselles", "Aisselles"], ["maillot", "Maillot externe"], ["dos", "Dos"]] };
+
 /** Le microneedling, seul ou en cure, ne se combine à aucun autre soin le même jour. */
 export const seSuffit = (ids: string[]) => ids.length > 1 && ids.some((id) => id === "microneedling" || id === "cure-microneedling");
 
-export const SOINS: Soin[] = LISTE.map((s) => { const p = PHOTOS[s.id as keyof typeof PHOTOS]; return { ...s, image: p.src, pos: p.pos }; });
-export const soin = (id: string) => SOINS.find((s) => s.id === id);
-export const noms = (ids: string[]) => ids.map((id) => soin(id)?.nom ?? id).join(", ");
+export const SOINS: Soin[] = LISTE.flatMap((s): Soin[] => {
+  const p = PHOTOS[s.id as keyof typeof PHOTOS], base: Soin = { ...s, image: p.src, pos: p.pos }, zones = ZONES[s.cure_de?.soin ?? s.id];
+  if (!zones) return [base];
+  return [{ ...base, zones: zones.map(([z]) => `${s.id}-${z}`) }, ...zones.map(([z, nom]) => ({
+    ...base, id: `${s.id}-${z}`, nom: `${s.cure_de ? s.nom : "Body Peel"} ${nom.toLowerCase()}`, zone_de: s.id, zone: nom,
+    ...(s.cure_de && { cure_de: { ...s.cure_de, soin: `${s.cure_de.soin}-${z}` } }),
+  }))];
+});
+
+/** Ce que montre la carte : un soin par zones n'y figure qu'une fois. */
+export const carte = <T extends Soin>(l: T[]) => l.filter((s) => !s.zone_de);
+/** Ce qui se réserve : une zone précise, jamais le soin « toutes zones ». */
+export const reservables = <T extends Soin>(l: T[]) => l.filter((s) => !s.zones);
+/** Ajoute ou retire un soin d'une sélection. Une cure remplace la séance seule, et inversement. */
+export function bascule(ids: string[], x: string, l: Soin[]) {
+  if (ids.includes(x)) return ids.filter((y) => y !== x);
+  const base = l.find((s) => s.id === x)?.cure_de?.soin;
+  return [...ids.filter((y) => y !== base && l.find((s) => s.id === y)?.cure_de?.soin !== x), x];
+}
+
+/** La cure créée d'office quand un prix de cure est réglé sur un soin qui n'a pas la sienne. */
+export const cureDe = (s: Soin): Soin => ({
+  ...s, id: `cure-${s.id}`, nom: `Cure ${s.nom}`, groupe: "cures", cure_de: { soin: s.id, seances: 3 }, cible: {},
+  court: `${s.nom} en 3 séances, pour un résultat qui s’installe.`, texte: `Une cure de 3 séances. ${s.texte}`,
+  rythme: "3 séances. L’intervalle est fixé ensemble, selon la réaction de votre peau.",
+  etapes: [
+    { titre: "Première séance", texte: "On regarde votre peau ensemble et on réalise le premier soin." },
+    { titre: "Deuxième séance", texte: "Le soin s’ajuste à la façon dont votre peau a réagi." },
+    { titre: "Troisième séance", texte: "On termine la cure et on fait le point ensemble." },
+  ],
+});
+
+// Les noms des prestations ajoutées dans l'admin, connus dès que la carte a été lue.
+const NOMS = new Map(SOINS.map((s) => [s.id, s.nom]));
+export const inscrire = (l: { id: string; nom: string }[]) => l.forEach((s) => NOMS.set(s.id, s.nom));
+export const connu = (id: string) => NOMS.has(id);
+export const noms = (ids: string[]) => ids.map((id) => NOMS.get(id) ?? (id.startsWith("cure-") && NOMS.has(id.slice(5)) ? `Cure ${NOMS.get(id.slice(5))}` : id)).join(", ");
