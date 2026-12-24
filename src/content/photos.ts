@@ -8,7 +8,6 @@ export const GLASS = "/photos/glass-skin-cliente.jpg";
 export const SCANNER = "/photos/skin-scanner.jpg";
 export const AMBIANCE = {
   lumiere: "/photos/luminotherapie.jpg",
-  produits: u("1793539267093-8f8e0df6ee11"),
   cabine: "/photos/cabinet.jpg",
 };
 

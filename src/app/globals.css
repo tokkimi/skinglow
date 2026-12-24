@@ -160,6 +160,15 @@ button:disabled { cursor: default; }
 .photo-nette { filter: none; }
 /* Photos d'ambiance : décor seulement, ni clic, ni sélection, ni enregistrement. */
 .decor { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Logo Circadia : l'emblème se trace, se remplit, puis le nom se pose. */
+.circadia { display: grid; place-items: center; background: var(--champagne-soft); color: var(--ink); }
+.circadia svg { width: min(56%, 17rem); height: auto; overflow: visible; }
+.circadia-trait { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 1; opacity: 0; }
+.circadia[data-etat="attente"] path { opacity: 0; }
+.circadia[data-etat="joue"] .circadia-trait { animation: circadia-trait 1.9s ease-in-out both; }
+.circadia[data-etat="joue"] .circadia-plein { animation: intro-plein 0.9s 1s ease both; }
+.circadia[data-etat="joue"] .circadia-lettre { animation: intro-nom 0.7s var(--ease) both; }
+@keyframes circadia-trait { 0% { opacity: 1; stroke-dashoffset: 1; } 75% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
 /* Les boules des étapes : volume, rebond, et une ombre qui suit la hauteur. */
 .ball-box { position: relative; display: block; width: 3rem; height: 3.4rem; }
 .ball { position: absolute; left: 50%; bottom: 0.45rem; width: 1.35rem; height: 1.35rem; margin-left: -0.675rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #b98a6b 0%, #7d4c2f 30%, #4a2611 66%, #2c1408 100%); transform-origin: 50% 100%; animation: hop 3.4s infinite; }
