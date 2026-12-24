@@ -241,7 +241,7 @@ const LISTE: Omit<Soin, "image" | "pos">[] = [
       { titre: "Suivre", texte: "L’évolution est observée d’une séance à l’autre, et la cure s’adapte." },
     ],
     resultats: ["Un cuir chevelu stimulé", "Une repousse favorisée", "Une meilleure densité capillaire"],
-    rythme: "À la séance ou en cure de 3 séances. L’intervalle est fixé ensemble, selon votre cuir chevelu.",
+    rythme: "À la séance ou en cure de 3 séances. L’intervalle est fixé ensemble, selon votre cuir chevelu. Comptez environ 45 minutes par séance, selon l’étendue de la zone.",
     apres: "Une rougeur et une sensibilité passagères sont possibles. Les gestes à suivre pour le lavage, le soleil et le sport vous sont expliqués en cabine.",
     deconseille: "Déconseillé en cas de plaie, d’infection ou d’inflammation du cuir chevelu. Signalez une grossesse ou un traitement en cours. Une chute soudaine ou par plaques mérite d’abord l’avis d’un médecin.",
     cible: {}, intensif: true,
