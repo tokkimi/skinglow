@@ -7,6 +7,7 @@ import { useSoins } from "./soins-provider";
 
 const LINKS = [
   { href: "/soins", label: "Les soins" },
+  { href: "/cures", label: "Les cures" },
   { href: "/skin-scanner", label: "Skin Scanner" },
   { href: "/contact", label: "Contact" },
 ];
@@ -39,7 +40,9 @@ export function Header({ phone, tel, whatsapp, instagram }: { phone: string; tel
   const [top, setTop] = useState(true);
   useEffect(() => { const f = () => setTop(scrollY < 24); f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
   const over = path === "/" && top && !open;
-  const current = (href: string) => (path.startsWith(href) ? ("page" as const) : undefined);
+  // La fiche d'une cure appartient à l'onglet « Les cures ».
+  const ici = path.startsWith("/soins/cure-") ? "/cures" : path;
+  const current = (href: string) => (ici.startsWith(href) ? ("page" as const) : undefined);
   const social = (
     <>
       <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={ICON}><Instagram /></a>
@@ -80,7 +83,7 @@ export function Header({ phone, tel, whatsapp, instagram }: { phone: string; tel
       <div id="menu" inert={!open} className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-bg px-6 pb-10 pt-28 transition-[opacity,visibility] duration-300 lg:hidden ${open ? "visible opacity-100" : "invisible opacity-0"}`}>
         <nav aria-label="Menu" className="grid gap-3.5">
           {[{ href: "/", label: "Accueil" }, ...LINKS, { href: "/rendez-vous", label: "Rendez-vous" }, { href: "/mon-espace", label: "Mon espace" }].map((l) => (
-            <Link key={l.href} href={l.href} onClick={l.href === "/" ? accueil : () => setOpen(false)} aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined} className="pick t3 h-14 !justify-start px-6">{l.label}</Link>
+            <Link key={l.href} href={l.href} onClick={l.href === "/" ? accueil : () => setOpen(false)} aria-current={(l.href === "/" ? path === "/" : ici.startsWith(l.href)) ? "page" : undefined} className="pick t3 h-14 !justify-start px-6">{l.label}</Link>
           ))}
         </nav>
         <p className="small mt-8">Cabinet privé à Chêne-Bourg, Genève</p>

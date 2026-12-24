@@ -36,7 +36,7 @@ export default async function SoinPage({ params }: PageProps<"/soins/[slug]">) {
           <Photo src={s.image} pos={s.pos} sizes="(min-width: 1024px) 26rem, 92vw" eager className="aspect-[4/5] w-full rounded-[1.15rem]" />
         </div>
         <div>
-          <Link href="/soins" className="link small">Tous les soins</Link>
+          <Link href={s.cure_de ? "/cures" : "/soins"} className="link small">{s.cure_de ? "Toutes les cures" : "Tous les soins"}</Link>
           <h1 className="t1 mt-4">{s.nom}</h1>
           <p className="lead mt-5">{s.texte}</p>
           <Price s={s} plus className="mt-4" />

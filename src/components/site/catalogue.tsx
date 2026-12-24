@@ -7,7 +7,7 @@ import { Photo } from "./photo";
 import { Price } from "./price";
 import { SoinLink, useSoins, WishButton } from "./soins-provider";
 
-const ONGLETS: { id: Groupe | "tous"; nom: string }[] = [{ id: "tous", nom: "Tous" }, { id: "cures", nom: "Cures" }, { id: "complets", nom: "Complets" }, { id: "texture", nom: "Texture" }, { id: "cibles", nom: "Ciblés" }];
+const ONGLETS: { id: Groupe | "tous"; nom: string }[] = [{ id: "tous", nom: "Tous" }, { id: "complets", nom: "Complets" }, { id: "texture", nom: "Texture" }, { id: "cibles", nom: "Ciblés" }];
 const BESOINS: [string, ModuleId[]][] = [["Éclat", ["radiance"]], ["Hydratation", ["dryness"]], ["Pores et points noirs", ["pores", "blackheads", "oiliness"]], ["Taches", ["spots"]], ["Rides", ["wrinkles"]], ["Acné et cicatrices", ["acne", "acneScars"]], ["Grain de peau", ["texture"]], ["Cernes", ["darkCircles"]]];
 
 export function Catalogue() {
@@ -33,16 +33,15 @@ export function Catalogue() {
       <p className="small mt-1.5 text-center">Luminothérapie incluse après chaque soin du visage</p>
       <p className="sr-only" role="status">{list.length} soins affichés</p>
       <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5 lg:max-w-[36rem]">
-          {ONGLETS.map((o) => <button key={o.id} type="button" aria-pressed={groupe === o.id} onClick={() => setGroupe(o.id)} className="pick h-11 !rounded-full px-0.5 text-[0.75rem] sm:text-[0.8125rem]">{o.nom}</button>)}
+        <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5 lg:max-w-[31rem]">
+          {ONGLETS.map((o) => <button key={o.id} type="button" aria-pressed={groupe === o.id} onClick={() => setGroupe(o.id)} className="pick h-11 !rounded-full px-1 text-[0.8125rem]">{o.nom}</button>)}
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:w-[25rem]">
           <select aria-label="Trier par besoin de peau" className="field field-tri" value={besoin} onChange={(e) => setBesoin(e.target.value)}><option value="">Ma peau</option>{BESOINS.map(([n]) => <option key={n}>{n}</option>)}</select>
           <select aria-label="Trier les soins" className="field field-tri" value={tri} onChange={(e) => setTri(e.target.value)}><option value="">Trier</option><option value="nom">Nom, A à Z</option>{priced && <><option value="prix+">Prix croissant</option><option value="prix-">Prix décroissant</option></>}</select>
         </div>
       </div>
-      {(groupe === "cures" || (groupe === "tous" && !besoin && !tri)) && <Cures className="mt-9" titre={groupe === "tous"} />}
-      {groupe !== "cures" && <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-8 lg:grid-cols-4 lg:gap-10">
+      <ul className="mt-9 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-8 lg:grid-cols-4 lg:gap-10">
         {list.map((s) => (
           <li key={s.id} className="relative">
             <SoinLink id={s.id} className="up group flex h-full flex-col p-2 !rounded-[1.35rem]">
@@ -56,8 +55,9 @@ export function Catalogue() {
             <WishButton id={s.id} className="absolute right-3.5 top-3.5 !size-10" />
           </li>
         ))}
-      </ul>}
+      </ul>
       {!list.length && <p className="py-16 text-center text-muted">Aucun soin ne correspond à ces deux choix.</p>}
+      <Cures titre className="mt-16 border-t border-line pt-12 lg:mt-20" />
     </section>
   );
 }

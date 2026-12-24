@@ -9,7 +9,7 @@ import { db, type Client, type Appointment, type Invoice } from "@/lib/db";
 import { canMail } from "@/lib/mail";
 import { readSettings, readSoins } from "@/lib/settings";
 
-const PAGES: Record<string, string> = { "/": "Accueil", "/soins": "Les soins", "/skin-scanner": "Skin Scanner", "/rendez-vous": "Rendez-vous", "/contact": "Contact", "/cgv": "CGV", "/cgu": "Conditions d’utilisation", "/confidentialite": "Confidentialité", "/mentions-legales": "Mentions légales" };
+const PAGES: Record<string, string> = { "/": "Accueil", "/soins": "Les soins", "/cures": "Les cures", "/skin-scanner": "Skin Scanner", "/rendez-vous": "Rendez-vous", "/contact": "Contact", "/cgv": "CGV", "/cgu": "Conditions d’utilisation", "/confidentialite": "Confidentialité", "/mentions-legales": "Mentions légales" };
 
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const asked = Number((await searchParams).jours);
