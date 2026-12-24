@@ -1,6 +1,7 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { State } from "@/app/admin/actions";
+import { Close } from "../site/icons";
 
 /** Formulaire d'admin : bouton, message de retour, fermeture après succès. */
 export function Form({ action, submit, children, className = "", onDone, small, live }: { action: (s: State, f: FormData) => Promise<State>; submit: string; children: React.ReactNode; className?: string; onDone?: () => void; small?: boolean; live?: boolean }) {
@@ -31,10 +32,10 @@ export function Modal({ label, title, children, className = "btn btn-sm" }: { la
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>{label}</button>
-      <dialog ref={ref} onClose={close} onClick={(e) => e.target === ref.current && close()} className="m-auto max-h-[92dvh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-[1.75rem] bg-bg p-0 text-left text-ink backdrop:bg-[#2b211a]/45">
+      <dialog ref={ref} tabIndex={-1} autoFocus onClose={close} onClick={(e) => e.target === ref.current && close()} className="m-auto max-h-[92dvh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-[1.75rem] bg-bg p-0 text-left text-ink backdrop:bg-[#2b211a]/45">
         {open && (
           <div className="p-6 sm:p-9">
-            <div className="mb-6 flex items-start justify-between gap-4"><h2 className="t3">{title}</h2><button type="button" onClick={close} className="link shrink-0 pt-1">Fermer</button></div>
+            <div className="mb-6 flex items-start justify-between gap-4"><h2 className="t3">{title}</h2><button type="button" onClick={close} aria-label="Fermer" className="croix -mr-3 -mt-2 shrink-0"><Close /></button></div>
             {children(close)}
           </div>
         )}

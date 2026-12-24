@@ -10,7 +10,7 @@ import { isClear } from "@/lib/agenda";
 import { visitUrl } from "@/lib/visit";
 import { toInstant, today } from "@/lib/dates";
 import { db, DEMO, type Account, type Appointment, type ApptStatus, type Client, type Expense, type Fiche, type Invoice, type InvoiceLine, type SoinRow } from "@/lib/db";
-import { block, disconnect, drop, push, pushAll, unblock } from "@/lib/google";
+import { block, disconnect, drop, push, pushAll, syncPauses, unblock } from "@/lib/google";
 import { canMail, sendMail } from "@/lib/mail";
 import { visitLines } from "@/lib/message";
 import { docUrl, sendDoc } from "@/lib/doc";
@@ -25,6 +25,7 @@ export type State = { ok?: string; error?: string } | null;
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const num = (v: unknown) => { const n = Number(String(v ?? "").replace(",", ".").replace(/['’\s]/g, "")); return String(v ?? "").trim() === "" || !Number.isFinite(n) ? null : n; };
 const cents = (n: number) => Math.round(n * 100) / 100;
+const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const done = () => revalidatePath("/admin", "layout");
 
 /* Connexion */
@@ -121,7 +122,7 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
   }
   const status = (["demande", "confirme", "honore", "annule", "absent"].find((s) => s === f.get("status")) ?? "confirme") as ApptStatus;
   const account_id = (await db.one<Client>("clients", { id: client_id }))?.account_id ?? null;
-  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: (f.get("remind_by") === "email" ? "email" : "whatsapp") as Appointment["remind_by"] };
+  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: "email" as const };
   let saved = id, prevenue: string | null = null, rate = false;
   if (id) {
     const before = await db.one<Appointment>("appointments", { id });
@@ -346,7 +347,13 @@ export async function saveSettings(_: State, f: FormData): Promise<State> {
   if (has("vat_rate")) next.vat_rate = num(f.get("vat_rate")) ?? 0;
   if (has("slot")) {
     next.slot = [15, 30, 45, 60].find((n) => n === num(f.get("slot"))) ?? 30;
-    next.hours = Array.from({ length: 7 }, (_, i) => { const from = str(f, `from${i}`, 5), to = str(f, `to${i}`, 5); return f.get(`open${i}`) === "on" && from && to && from < to ? { from, to } : null; });
+    const faux: string[] = [];
+    next.hours = Array.from({ length: 7 }, (_, i) => { const from = str(f, `from${i}`, 5), to = str(f, `to${i}`, 5); const a = str(f, `pa${i}`, 5), b = str(f, `pb${i}`, 5);
+      if (f.get(`open${i}`) !== "on" || !from || !to || from > to) return null;
+      if (a && b && !(from <= a && a < b && b <= to)) faux.push(JOURS[i]);
+      return { from, to, ...(a && b ? { pause: { from: a, to: b } } : {}) };
+    });
+    if (faux.length) return { error: `Vérifiez la pause du ${faux.join(", ").toLowerCase()} : elle doit tomber pendant la journée.` };
   }
   let note = "";
   if (has("street") && (next.street !== old.street || next.zip !== old.zip || next.city !== old.city)) {
@@ -357,6 +364,42 @@ export async function saveSettings(_: State, f: FormData): Promise<State> {
     } catch { note = " Le plan n’a pas pu être repositionné, réessayez plus tard."; }
   }
   await db.upsert("settings", { id: 1, data: next } as never);
-  refreshPublic(); done();
+  refreshPublic();
+  if (has("slot")) try { await syncPauses(next.hours); } catch (e) { console.error("pauses", e); note = " Google Agenda n’a pas répondu : enregistrez à nouveau pour y afficher les pauses."; }
+  done();
   return { ok: `Enregistré.${note}` };
+}
+
+/* Import d'un agenda papier ou d'un tableau */
+export type ImportRow = { first_name: string; last_name: string; phone: string; email: string; day: string; time: string; soins: string[]; duration: number; note: string };
+/** Enregistre des lignes relues à l'écran. Une cliente ou un rendez-vous déjà connus ne sont jamais doublés. */
+export async function importRows(rows: ImportRow[]): Promise<{ fiches: number; rdv: number; deja: number; error?: string }> {
+  await requireAdmin();
+  const t = { fiches: 0, rdv: 0, deja: 0 };
+  if (!Array.isArray(rows) || rows.length > 50) return { ...t, error: "Trop de lignes d’un coup." };
+  await readSoins();
+  const net = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max), cle = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, ""), num9 = (v: string) => v.replace(/\D/g, "").slice(-9);
+  const [clients, appts] = await Promise.all([db.list<Client>("clients"), db.list<Appointment>("appointments")]);
+  try {
+    for (const r of rows) {
+      const first_name = net(r.first_name, 60), last_name = net(r.last_name, 60), email = net(r.email, 120).toLowerCase(), phone = net(r.phone, 30), note = net(r.note, 2000);
+      if (!first_name && !last_name) continue;
+      const nom = cle(first_name + last_name), meme = (c: Client) => cle(c.first_name + c.last_name) === nom;
+      // Même e-mail ou même numéro avec le même nom, ou même nom complet sans rien qui le contredise.
+      let c = clients.find((x) => meme(x) && ((email && x.email === email) || (num9(phone).length === 9 && num9(x.phone) === num9(phone)))) ?? clients.find((x) => meme(x) && first_name && last_name && !(email && x.email && x.email !== email) && !(phone && x.phone && num9(x.phone) !== num9(phone)));
+      const date_ok = /^\d{4}-\d\d-\d\d$/.test(r.day) && /^\d\d:\d\d$/.test(r.time);
+      // Un prénom seul : on ne le rattache qu'à une fiche du même prénom seul.
+      c ??= !(first_name && last_name) ? clients.find((x) => meme(x) && !(phone && x.phone && num9(x.phone) !== num9(phone)) && !(email && x.email && x.email !== email)) : undefined;
+      if (!c) { c = await db.insert<Client>("clients", { first_name, last_name, email, phone, notes: date_ok ? "" : note }); clients.push(c); t.fiches++; }
+      else if ((!c.email && email) || (!c.phone && phone)) { Object.assign(c, { email: c.email || email, phone: c.phone || phone }); await db.update<Client>("clients", { id: c.id, email: c.email, phone: c.phone }); }
+      if (!date_ok) continue;
+      const starts_at = toInstant(r.day, r.time), at = Date.parse(starts_at);
+      if (appts.some((a) => a.client_id === c.id && a.starts_at && Date.parse(a.starts_at) === at && a.status !== "annule")) { t.deja++; continue; }
+      const a = await db.insert<Appointment>("appointments", { client_id: c.id, account_id: c.account_id ?? null, soins: (Array.isArray(r.soins) ? r.soins : []).filter((x) => connu(x)).slice(0, 8), starts_at, duration: Math.min(480, Math.max(10, Math.round(Number(r.duration)) || 60)), note, status: at < Date.now() ? "honore" : "confirme", preference: "", seen_at: new Date().toISOString(), remind_by: "email", source: "admin" });
+      appts.push(a); t.rdv++;
+      await push(a.id);
+    }
+  } catch (e) { console.error("import", e instanceof Error ? e.message : e); return { ...t, error: "L’enregistrement s’est arrêté." }; }
+  done();
+  return t;
 }

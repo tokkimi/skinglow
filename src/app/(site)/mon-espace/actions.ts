@@ -15,7 +15,7 @@ const lists = z.object({ wishlist: ids, cart: ids.transform((a) => a.slice(0, 5)
 const parse = (v: unknown) => { try { return lists.parse(JSON.parse(String(v))); } catch { return { wishlist: [], cart: [] }; } };
 const limited = async (k: string) => !rateLimit(`${k}:${clientIp({ headers: await headers() } as Request)}`, 8, 900_000);
 const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
-const person = z.object({ first_name: z.string().trim().min(1).max(60), last_name: z.string().trim().min(1).max(60), phone: z.string().trim().regex(/^[+\d][\d\s().-]{7,20}$/), remind_by: z.enum(["whatsapp", "email"]) });
+const person = z.object({ first_name: z.string().trim().min(1).max(60), last_name: z.string().trim().min(1).max(60), phone: z.string().trim().regex(/^[+\d][\d\s().-]{7,20}$/) });
 
 export async function signIn(_: State, f: FormData): Promise<State> {
   if (DEMO) return { error: SOON };

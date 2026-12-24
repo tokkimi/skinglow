@@ -26,7 +26,6 @@ export function AppointmentForm({ a, clients, soins, client_id, day, onDone, sub
       <label><span className="label">Heure</span><input className="field" type="time" name="time" required defaultValue={a?.starts_at ? timeOf(a.starts_at) : MOMENT[pm] ?? ""} /></label>
       <label><span className="label">Durée (min)</span><input className="field" type="number" name="duration" min={10} max={480} step={5} value={duration} onChange={(e) => setDuration(Number(e.target.value))} /></label>
       <label><span className="label">Statut</span><select className="field" name="status" defaultValue={a?.status ?? "confirme"}><option value="confirme">Confirmé</option><option value="demande">À confirmer</option><option value="honore">Venue</option><option value="absent">Absente</option><option value="annule">Annulé</option></select></label>
-      <label className="col-span-full"><span className="label">Rappels par</span><select className="field" name="remind_by" defaultValue={a?.remind_by ?? "whatsapp"}><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select></label>
       <label className="col-span-full"><span className="label">Note interne</span><textarea className="field min-h-20" name="note" defaultValue={a?.note} /></label>
     </Form>
   );

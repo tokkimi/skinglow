@@ -1,8 +1,8 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { noms } from "@/content/soins";
-import { readSoins } from "./settings";
-import { addDays, toInstant, today } from "./dates";
+import { readSoins, type Hours } from "./settings";
+import { addDays, toInstant, today, TZ, weekday } from "./dates";
 import { db, DEMO, type Appointment, type Client } from "./db";
 
 /**
@@ -76,7 +76,7 @@ export async function push(id: string) {
     const c = await db.one<Client>("clients", { id: a.client_id });
     await readSoins(); // pour les noms des prestations ajoutées
     const event = {
-      summary: `${a.status === "demande" ? "À confirmer : " : ""}${c?.first_name ?? ""} ${c?.last_name ?? ""}, ${noms(a.soins)}`.trim(),
+      summary: `${a.status === "demande" ? "À confirmer : " : ""}${[`${c?.first_name ?? ""} ${c?.last_name ?? ""}`.trim(), noms(a.soins)].filter(Boolean).join(", ")}`,
       description: [c?.phone, c?.email, a.note].filter(Boolean).join("\n"),
       start: { dateTime: new Date(a.starts_at!).toISOString() }, end: { dateTime: new Date(Date.parse(a.starts_at!) + a.duration * 60_000).toISOString() },
       extendedProperties: { private: { [MARK]: id, vu: stamp(a.starts_at!, a.duration) } },
@@ -109,6 +109,25 @@ export async function unblock(id: string) {
   const res = await call(`/${encodeURIComponent(id)}`);
   if (!res?.ok || !((await res.json()) as GEvent).extendedProperties?.private?.[ABSENCE]) throw new Error("unblock");
   if (!gone(await call(`/${encodeURIComponent(id)}`, "DELETE"))) throw new Error("unblock");
+}
+
+const RR = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+/** Les pauses de la semaine, réglées dans l'admin, s'affichent dans Google Agenda. Elles sont remplacées à chaque changement d'horaires. */
+export async function syncPauses(hours: Hours) {
+  if (!(await googleConnected())) return;
+  const old = await call(`?${new URLSearchParams({ privateExtendedProperty: `${MARK}=pause`, maxResults: "250" })}`);
+  if (!old?.ok) throw new Error(`pauses ${old?.status}`);
+  for (const e of ((await old.json()) as { items?: GEvent[] }).items ?? []) await call(`/${e.id}`, "DELETE");
+  const groupes = new Map<string, number[]>();
+  hours.forEach((h, i) => { if (h?.pause) { const k = `${h.pause.from}|${h.pause.to}`; groupes.set(k, [...(groupes.get(k) ?? []), i]); } });
+  for (const [k, jours] of groupes) {
+    const [from, to] = k.split("|");
+    let day = today();
+    while (!jours.includes(weekday(day))) day = addDays(day, 1);
+    const at = (t: string) => ({ dateTime: `${day}T${t}:00`, timeZone: TZ });
+    const res = await call("", "POST", { summary: "Indisponible", description: "Réglé dans l’admin du site, Réglages, Horaires.", start: at(from), end: at(to), recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${jours.map((j) => RR[j]).join(",")}`], reminders: { useDefault: false }, extendedProperties: { private: { [MARK]: "pause" } } });
+    if (!res?.ok) throw new Error(`pause ${res?.status}`);
+  }
 }
 
 export type Busy = { id: string; title: string; starts_at: string; duration: number; day: boolean; ours: boolean };

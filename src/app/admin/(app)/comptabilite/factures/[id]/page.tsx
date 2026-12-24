@@ -41,7 +41,7 @@ export default async function Facture({ params }: PageProps<"/admin/comptabilite
           {i.note && <p className="mt-3 text-[0.8125rem] text-ink-soft">{i.note}</p>}
         </article>
         <aside className="no-print up grid gap-5 p-6">
-          {c && i.status !== "annulee" && (["facture", ...(i.status === "payee" ? ["recu"] : [])] as ("facture" | "recu")[]).map((d) => <section key={d} className="grid gap-4"><h2 className="font-medium">{d === "recu" ? "Reçu de paiement" : "Facture"}</h2><SendDoc doc={d} id={i.id} email={c.email} phone={c.phone} url={docUrl(d, i.id)} message={whatsappDoc(d, c, docUrl(d, i.id))} mailFirst canMail={canMail()} /></section>)}
+          {c && i.status !== "annulee" && (["facture", ...(i.status === "payee" ? ["recu"] : [])] as ("facture" | "recu")[]).map((d) => <section key={d} className="grid gap-4"><h2 className="font-medium">{d === "recu" ? "Reçu de paiement" : "Facture"}</h2><SendDoc doc={d} id={i.id} email={c.email} phone={c.phone} url={docUrl(d, i.id)} message={whatsappDoc(d, c, docUrl(d, i.id))} canMail={canMail()} /></section>)}
           {i.status === "a_payer" && <form action={payInvoice} className="grid gap-4 border-t border-line pt-5"><input type="hidden" name="id" value={i.id} /><label><span className="label">Réglée le</span><input className="field" type="date" name="paid_at" defaultValue={today()} /></label><label><span className="label">Par</span><select className="field" name="method">{METHODS.map((m) => <option key={m}>{m}</option>)}</select></label><button className="btn btn-primary btn-sm">Marquer comme payée</button></form>}
           {i.status !== "annulee" && <Confirm id={i.id} action={voidInvoice} ask="Annuler cette facture ?">Annuler la facture</Confirm>}
         </aside>

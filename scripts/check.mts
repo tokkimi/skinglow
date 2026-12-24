@@ -46,12 +46,16 @@ const st: { visitors: number; days: unknown[] } = await call("stats", "", { days
 
 for (const d of ["2026-01-15", "2026-07-15", "2027-03-28"]) { const t = toInstant(d, "09:30"); assert.equal(dayOf(t), d); assert.equal(timeOf(t), "09:30"); }
 const all = Array(7).fill({ from: "09:00", to: "12:00" });
-const free = openDays(all, 30, 60, []); assert.deepEqual(free[0].slots, ["09:00", "09:30", "10:00", "10:30", "11:00"]);
-const busy = openDays(all, 30, 60, [{ starts_at: toInstant(free[0].day, "10:00"), duration: 60 }]); assert.deepEqual(busy[0].slots, ["09:00", "11:00"]);
+const free = openDays(all, 30, 60, []); assert.deepEqual(free[0].slots, ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"]);
+const busy = openDays(all, 30, 60, [{ starts_at: toInstant(free[0].day, "10:00"), duration: 60 }]); assert.deepEqual(busy[0].slots, ["09:00", "11:00", "11:30", "12:00"]);
 
 const conge = openDays(all, 30, 60, [{ starts_at: toInstant(free[1].day, "00:00"), duration: 3 * 1440 }]); // trois jours entiers
-assert.deepEqual(conge.slice(0, 5).map((d) => d.slots.length), [5, 0, 0, 0, 5]);
-const nuit = openDays(all, 30, 60, [{ starts_at: toInstant(free[1].day, "11:00"), duration: 23 * 60 + 30 }]); assert.deepEqual([nuit[1].slots, nuit[2].slots], [["09:00", "09:30", "10:00"], ["10:30", "11:00"]]);
+assert.deepEqual(conge.slice(0, 5).map((d) => d.slots.length), [7, 0, 0, 0, 7]);
+const nuit = openDays(all, 30, 60, [{ starts_at: toInstant(free[1].day, "11:00"), duration: 23 * 60 + 30 }]); assert.deepEqual([nuit[1].slots, nuit[2].slots], [["09:00", "09:30", "10:00"], ["10:30", "11:00", "11:30", "12:00"]]);
+// Pause : rien ne déborde dessus, on reprend à la minute dite, et le dernier rendez-vous commence à l'heure réglée.
+const pause = Array(7).fill({ from: "09:00", to: "19:00", pause: { from: "10:30", to: "14:15" } });
+const j60 = openDays(pause, 30, 60, [])[0].slots; assert.deepEqual([j60.slice(0, 3), j60.at(-2), j60.at(-1)], [["09:00", "09:30", "14:15"], "18:45", "19:00"]);
+assert.deepEqual(openDays(pause, 30, 90, [])[0].slots.slice(0, 2), ["09:00", "14:15"]); assert.equal(openDays(pause, 30, 120, [])[0].slots[0], "14:15");
 
 const scan = (o: Partial<Record<(typeof MODULES)[number], number>>, referral?: string) => recommend(buildAnalysis(MODULES.map((id) => ({ id, score: o[id] ?? 1, confidence: 0.8, observable: true })), { referral }), SOINS);
 const cure = (o: Parameters<typeof scan>[0], r?: string) => cureConseillee(scan(o, r), SOINS)?.cure.id ?? null;

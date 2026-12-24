@@ -21,7 +21,6 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const [step, setStep] = useState<"agenda" | "vous" | "merci">("agenda");
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
-  const [by, setBy] = useState<"whatsapp" | "email">("whatsapp");
   const [scan, setScan] = useState("");
   const [withScan, setWithScan] = useState(false);
   const [name, setName] = useState("");
@@ -32,7 +31,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
 
   const load = () => readAgenda().then((d) => { setData(d); setFailed(false); return d; });
   useEffect(() => {
-    void load().then((d) => d.me && setBy(d.me.remind_by)).catch(() => setFailed(true));
+    void load().catch(() => setFailed(true));
     try { setScan(sessionStorage.getItem("sg-scan") ?? ""); } catch {}
   }, []);
   useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, [step]);
@@ -51,12 +50,12 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     setError("");
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     if (data?.offline) {
-      const text = `Bonjour, je souhaite prendre rendez-vous.\n\nSoins : ${names}\nQuand : ${when}\nNom : ${f.first_name} ${f.last_name}\nE-mail : ${f.email}\nTéléphone : ${f.phone}\nRappels : ${by === "email" ? "e-mail" : "WhatsApp"}${withScan && scan ? `\nSkin Scanner : ${scan}` : ""}`;
+      const text = `Bonjour, je souhaite prendre rendez-vous.\n\nSoins : ${names}\nQuand : ${when}\nNom : ${f.first_name} ${f.last_name}\nE-mail : ${f.email}\nTéléphone : ${f.phone}${withScan && scan ? `\nSkin Scanner : ${scan}` : ""}`;
       window.open(`${data.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
       return;
     }
     go(async () => {
-      const r = await book({ soins: picked as never, day, time, first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, remind_by: by, message: f.message ?? "", scan: withScan ? scan : "", website: f.website ?? "" }).catch(() => ({ ok: false as const, error: "La demande n’est pas partie. Vérifiez votre connexion et réessayez." }));
+      const r = await book({ soins: picked as never, day, time, first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, message: f.message ?? "", scan: withScan ? scan : "", website: f.website ?? "" }).catch(() => ({ ok: false as const, error: "La demande n’est pas partie. Vérifiez votre connexion et réessayez." }));
       if (r.ok) { setName(f.first_name.trim()); setToken(r.token); try { if (r.ref) sessionStorage.setItem("sg-ref", r.ref); } catch {} booked(picked); setStep("merci"); }
       else { setError(r.error); if (/créneau/.test(r.error)) { void load().catch(() => {}); setTime(""); setStep("agenda"); } }
     });
@@ -74,7 +73,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
         <Total list={list} className="mx-auto mt-5 max-w-[19rem] border-t border-line pt-4 text-left" />
         <p className="small mt-3">Le règlement se fait au cabinet.</p>
         <address className="in mx-auto mt-6 w-fit px-6 py-4 not-italic">Skin Glow Geneva<br />{data?.address}</address>
-        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}Votre rappel arrivera par {by === "email" ? "e-mail" : data?.wa ? "WhatsApp" : "e-mail ou WhatsApp"}.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
+        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}La confirmation puis le rappel arrivent par e-mail.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
         <p className="t3 mt-6">À très vite !</p>
         <div className="mt-7 grid gap-3">
           <Link href="/mon-espace" onClick={onClose} className="btn">{data?.me ? "Voir mes rendez-vous" : "Créer mon espace"}</Link>
@@ -122,7 +121,6 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
           <label><span className="label">Nom</span><input className="field" name="last_name" required autoComplete="family-name" maxLength={60} defaultValue={data?.me?.last_name} /></label>
           <label className="col-span-2"><span className="label">E-mail</span><input className="field" type="email" name="email" required autoComplete="email" maxLength={120} defaultValue={data?.me?.email} /></label>
           <label className="col-span-2"><span className="label">Téléphone</span><input className="field" type="tel" name="phone" required autoComplete="tel" maxLength={21} defaultValue={data?.me?.phone} /></label>
-          <fieldset className="col-span-2"><legend className="label">Recevoir mon rappel par</legend><div className="grid grid-cols-2 gap-3">{([["whatsapp", "WhatsApp"], ["email", "E-mail"]] as const).map(([k, l]) => <label key={k} className="pick h-12 cursor-pointer gap-2.5 !rounded-full"><input type="radio" name="rappel" value={k} checked={by === k} onChange={() => setBy(k)} className="size-4 accent-[var(--cocoa)]" />{l}</label>)}</div></fieldset>
           <label className="col-span-2"><span className="label">Un mot sur votre peau (facultatif)</span><textarea className="field min-h-20" name="message" maxLength={1200} /></label>
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[999rem]" />
           {scan && <label className="col-span-2 flex items-start gap-3 text-[0.8125rem]"><input type="checkbox" checked={withScan} onChange={(e) => setWithScan(e.target.checked)} className="mt-0.5 size-4 accent-[var(--cocoa)]" /><span>Joindre mon Skin Scanner : {scan}. La photo n’est pas envoyée.</span></label>}

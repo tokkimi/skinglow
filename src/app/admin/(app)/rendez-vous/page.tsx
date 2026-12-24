@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Agenda } from "@/components/admin/agenda";
 import { AppointmentForm } from "@/components/admin/appointment-form";
 import { AppointmentRow } from "@/components/admin/appointment-row";
@@ -24,7 +25,7 @@ export default async function RendezVous() {
   const next = appts.filter((a) => a.starts_at && (a.status === "confirme" || a.status === "demande") && dayOf(a.starts_at) >= t).map((a) => dayOf(a.starts_at!)).sort()[0] ?? t;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Rendez-vous</h1><div className="flex flex-wrap gap-3">{linked && <ModalForm label="Bloquer" title="Bloquer un moment"><BlockForm /></ModalForm>}<ModalForm label="Nouveau rendez-vous" title="Nouveau rendez-vous" primary><AppointmentForm clients={clients} soins={props.soins} /></ModalForm></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Rendez-vous</h1><div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto [&>button]:w-full"><Link href="/admin/importer" className="btn btn-sm">Importer</Link>{linked && <ModalForm label="Bloquer" title="Bloquer un moment"><BlockForm /></ModalForm>}<div className="max-sm:order-first max-sm:col-span-2 max-sm:[&>button]:w-full"><ModalForm label="Nouveau rendez-vous" title="Nouveau rendez-vous" primary><AppointmentForm clients={clients} soins={props.soins} /></ModalForm></div></div></div>
       {linked && <p className="small mt-2">Synchronisé avec Google Agenda.</p>}
       {waiting.length > 0 && <section className="up mt-8 p-6"><h2 className="t3">À confirmer</h2><ul className="mt-2">{waiting.map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}
       {fresh.length > 0 && <section className="up mt-8 p-6" role="status"><div className="flex items-center justify-between gap-4"><h2 className="t3">Nouveau</h2><SeenButton ids={fresh.map((a) => a.id)} /></div><ul className="mt-2">{fresh.map((a) => <AppointmentRow key={a.id} a={a} client={byId.get(a.client_id)} {...props} />)}</ul></section>}

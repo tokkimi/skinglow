@@ -2,7 +2,6 @@ import { ContactForm, HoursForm, LegalForm, MessagesForm, PasswordForm } from "@
 import { disconnectGoogle } from "@/app/admin/actions";
 import { canGoogle, googleConnected } from "@/lib/google";
 import { canMail } from "@/lib/mail";
-import { canWhatsapp } from "@/lib/whatsapp";
 import { readSettings } from "@/lib/settings";
 
 const RETOUR: Record<string, string> = { ok: "Google Agenda est connecté. Vos prochains rendez-vous viennent d’y être ajoutés.", refus: "La connexion a été interrompue. Réessayez.", erreur: "Google n’a pas accepté la connexion. Réessayez.", indisponible: "La connexion à Google n’est pas encore activée sur ce site." };
@@ -16,19 +15,18 @@ export default async function Reglages({ searchParams }: PageProps<"/admin/regla
       <h1 className="t2">Réglages</h1>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         {box("Adresse et contact", "Le plan du site se recale tout seul sur l’adresse.", <ContactForm s={s} />)}
-        {box("Horaires", "Dès qu’un jour est ouvert, le site propose de vrais créneaux libres.", <HoursForm s={s} />)}
+        {box("Horaires", "Le premier et le dernier rendez-vous de chaque jour. Le site suit dès l’enregistrement, et les pauses s’affichent dans Google Agenda.", <HoursForm s={s} />)}
         {box("Google Agenda", "Chaque rendez-vous pris, déplacé ou annulé se met à jour dans votre agenda. Ce que vous y notez comme « Occupé » bloque les créneaux du site.", <>
           {q.google && RETOUR[String(q.google)] && <p role="status" className="mb-4">{RETOUR[String(q.google)]}</p>}
           {linked ? <form action={disconnectGoogle} className="flex flex-wrap items-center gap-4"><span className="text-success">Agenda connecté</span><button className="btn btn-xs">Déconnecter</button></form>
             : canGoogle() ? <a href="/api/google/connecter" className="btn btn-primary btn-sm">Connecter mon Google Agenda</a>
             : <p className="text-muted">Le bouton de connexion apparaîtra ici une fois l’accès Google activé.</p>}
           <dl className="mt-7 border-t border-line text-[0.8125rem]">
-            <div className="flex justify-between border-b border-line py-3"><dt>Rappels automatiques par e-mail</dt><dd>{etat(canMail())}</dd></div>
-            <div className="flex justify-between py-3"><dt>Rappels automatiques sur WhatsApp</dt><dd>{etat(canWhatsapp())}</dd></div>
+            <div className="flex justify-between py-3"><dt>Rappels automatiques par e-mail</dt><dd>{etat(canMail())}</dd></div>
           </dl>
-          <p className="small">En attendant, chaque rendez-vous a un bouton Prévenir : le message est déjà écrit, vous l’envoyez en un geste.</p>
+          <p className="small">Chaque rendez-vous a aussi un bouton Prévenir : l’e-mail est déjà écrit, vous le relisez et l’envoyez.</p>
         </>)}
-        {box("Messages aux clientes", "Chaque cliente choisit WhatsApp ou e-mail en réservant.", <MessagesForm s={s} />)}
+        {box("Messages aux clientes", "Ces e-mails partent à la confirmation d’un rendez-vous, puis la veille.", <MessagesForm s={s} />)}
         <div className="grid min-w-0 gap-6 self-start">
           {box("Facturation et mentions légales", "Ces informations figurent sur les factures et dans les mentions légales.", <LegalForm s={s} />)}
           {box("Mot de passe", "Au moins 10 caractères. Le changer déconnecte les autres appareils.", <PasswordForm />)}

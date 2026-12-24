@@ -144,6 +144,7 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .cookies { animation: none; } }
 
 /* Croix de fermeture : le trait seul, sans rond ni fond. Au clavier, il s'épaissit. */
+.heure::-webkit-calendar-picker-indicator { display: none; }
 .croix { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; background: none; color: var(--ink); filter: drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 5px var(--bg)); }
 .croix:focus, .croix:focus-visible { outline: none; }
 .croix:focus-visible svg { stroke-width: 1.9; }

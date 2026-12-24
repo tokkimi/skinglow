@@ -12,7 +12,7 @@ const JOURS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday
 
 export async function DonneesCabinet() {
   const { settings: s, soins } = await publicData();
-  const prix = soins.filter((x) => x.visible && x.price != null).map((x) => Number(x.promo ?? x.price)), ouverts = s.hours.flatMap((h, i) => (h ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: JOURS[i], opens: h.from, closes: h.to }] : []));
+  const prix = soins.filter((x) => x.visible && x.price != null).map((x) => Number(x.promo ?? x.price)), ouverts = s.hours.flatMap((h, i) => (h ? (h.pause ? [[h.from, h.pause.from], [h.pause.to, h.to]] : [[h.from, h.to]]).map(([opens, closes]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: JOURS[i], opens, closes })) : []));
   return (
     <Donnees data={{ "@graph": [
       {

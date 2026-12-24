@@ -92,14 +92,23 @@ const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dima
 export function HoursForm({ s }: { s: Settings }) {
   return (
     <Form live action={saveSettings} submit="Enregistrer les horaires">
-      <div className="grid gap-3">{DAYS.map((d, i) => (
-        <div key={d} className="grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
-          <label className="flex items-center gap-2.5"><input type="checkbox" name={`open${i}`} defaultChecked={Boolean(s.hours[i])} className="size-[1.15rem] accent-[var(--cocoa)]" />{d}</label>
-          <input className="field min-w-0 !px-2.5 sm:!px-3" type="time" name={`from${i}`} aria-label={`${d}, ouverture`} defaultValue={s.hours[i]?.from ?? "09:00"} />
-          <input className="field min-w-0 !px-2.5 sm:!px-3" type="time" name={`to${i}`} aria-label={`${d}, fermeture`} defaultValue={s.hours[i]?.to ?? "18:00"} />
-        </div>))}</div>
+      <div className="mb-2 grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-[0.75rem] text-muted sm:gap-3"><span /><span>Premier</span><span>Dernier</span></div>
+      <div className="grid gap-4">{DAYS.map((d, i) => <DayHours key={`${d}${JSON.stringify(s.hours[i])}`} d={d} i={i} h={s.hours[i]} />)}</div>
       <label className="my-6 block"><span className="label">Un créneau proposé toutes les</span><select className="field" name="slot" defaultValue={s.slot}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></label>
     </Form>
+  );
+}
+function DayHours({ d, i, h }: { d: string; i: number; h: Settings["hours"][number] }) {
+  const [open, setOpen] = useState(Boolean(h)), [pause, setPause] = useState(Boolean(h?.pause));
+  const T = ({ n, l, v }: { n: string; l: string; v: string }) => <input className="field heure min-w-0 !px-2.5 sm:!px-3" type="time" name={n} aria-label={`${d}, ${l}`} defaultValue={v} />;
+  return (
+    <div className="grid grid-cols-[6.6rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+      <label className="flex items-center gap-2.5"><input type="checkbox" name={`open${i}`} checked={open} onChange={(e) => setOpen(e.target.checked)} className="size-[1.15rem] accent-[var(--cocoa)]" />{d}</label>
+      {open ? <>{T({ n: `from${i}`, l: "premier rendez-vous", v: h?.from ?? "09:00" })}{T({ n: `to${i}`, l: "dernier rendez-vous", v: h?.to ?? "18:00" })}</> : <span className="col-span-2 py-3 text-muted">Fermé</span>}
+      {open && (pause
+        ? <><span className="text-[0.8125rem] text-ink-soft">Pause<button type="button" className="link ml-2 text-muted" onClick={() => setPause(false)}>Retirer</button></span>{T({ n: `pa${i}`, l: "début de la pause", v: h?.pause?.from ?? "12:00" })}{T({ n: `pb${i}`, l: "fin de la pause", v: h?.pause?.to ?? "13:00" })}</>
+        : <button type="button" className="link col-start-2 col-span-2 w-fit text-[0.8125rem] text-muted" onClick={() => setPause(true)}>Ajouter une pause</button>)}
+    </div>
   );
 }
 export function ContactForm({ s }: { s: Settings }) {
@@ -124,7 +133,7 @@ export function MessagesForm({ s }: { s: Settings }) {
       <label><span className="label">Confirmation, message</span><textarea className="field min-h-60" name="confirm" defaultValue={s.confirm} /></label>
       <label><span className="label">Rappel, objet</span><input className="field" name="reminder_subject" defaultValue={s.reminder_subject} /></label>
       <label><span className="label">Rappel, message</span><textarea className="field min-h-60" name="reminder" defaultValue={s.reminder} /></label>
-      <label className="flex items-start gap-3"><input type="checkbox" name="auto_reminders" defaultChecked={s.auto_reminders} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />Envoyer le rappel tout seul la veille, quand le canal est branché</label>
+      <label className="flex items-start gap-3"><input type="checkbox" name="auto_reminders" defaultChecked={s.auto_reminders} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />Envoyer le rappel par e-mail la veille, automatiquement</label>
       <p className="small">Remplacés automatiquement : {"{prenom} {date} {heure} {soin} {adresse} {telephone}"}</p>
     </Form>
   );

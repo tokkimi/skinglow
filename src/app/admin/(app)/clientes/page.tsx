@@ -11,7 +11,7 @@ export default async function Clientes({ searchParams }: PageProps<"/admin/clien
   const list = clients.filter((c) => norm(`${c.first_name} ${c.last_name} ${c.email} ${c.phone}`).includes(norm(q))).sort((a, b) => a.first_name.localeCompare(b.first_name));
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Clientes</h1><ModalForm label="Nouvelle cliente" title="Nouvelle cliente" primary><ClientForm /></ModalForm></div>
+      <div className="flex flex-wrap items-center justify-between gap-5"><h1 className="t2">Clientes</h1><div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto"><Link href="/admin/importer" className="btn btn-sm">Importer</Link><a href="/api/admin/export" download className="btn btn-sm">Télécharger Excel</a><div className="max-sm:order-first max-sm:col-span-2 max-sm:[&>button]:w-full"><ModalForm label="Nouvelle cliente" title="Nouvelle cliente" primary><ClientForm /></ModalForm></div></div></div>
       <form className="mt-8 max-w-md"><input className="field" type="search" name="q" defaultValue={q} placeholder="Chercher un nom, un e-mail, un numéro" aria-label="Chercher une cliente" /></form>
       <ul className="up mt-7 px-6 py-2">
         {list.map((c) => {

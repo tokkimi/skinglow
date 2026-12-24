@@ -21,11 +21,17 @@ export function openDays(hours: Hours, step: number, duration: number, busy: { s
     const h = hours[weekday(day)];
     if (!h) return { day, slots: [] };
     const slots: string[] = [];
-    for (let m = min(h.from); m + duration <= min(h.to); m += step)
-      if (!taken.some((t) => t.day === day && m < t.to && m + duration > t.from)) slots.push(hhmm(m));
+    const libre = (m: number) => !taken.some((t) => t.day === day && m < t.to && m + duration > t.from), last = min(h.to);
+    // Avant la pause, le soin doit être terminé ; après, le dernier rendez-vous commence au plus tard à l'heure réglée.
+    if (h.pause) for (let m = min(h.from); m + duration <= min(h.pause.from); m += step) if (libre(m)) slots.push(hhmm(m));
+    let m = min(h.pause?.to ?? h.from);
+    for (; m <= last; m += step) if (libre(m)) slots.push(hhmm(m));
+    if (m - step < last && last >= min(h.pause?.to ?? h.from) && libre(last)) slots.push(hhmm(last));
     return { day, slots };
   });
 }
 /** Horaires de la fiche Google. Tant que le cabinet ne les a pas validés dans Réglages, chaque demande reste à confirmer. */
 export const PROVISOIRES: Hours = [...Array(6).fill({ from: "09:00", to: "19:00" }), null];
+/** « 09:00 à 10:30, 14:15 à 19:00 » */
+export const plage = (h: NonNullable<Hours[number]>) => (h.pause ? `${h.from} à ${h.pause.from}, ${h.pause.to} à ${h.to}` : `${h.from} à ${h.to}`);
 export const hasHours = (h: Hours) => h.some(Boolean);

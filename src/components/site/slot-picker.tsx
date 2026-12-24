@@ -5,8 +5,8 @@ import type { Hours } from "@/lib/settings";
 import { openDays } from "@/lib/slots";
 import { Arrow } from "./icons";
 
-type Me = { first_name: string; last_name: string; email: string; phone: string; remind_by: "whatsapp" | "email" };
-export type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; /** Rappels WhatsApp automatiques : sinon, le rappel part par e-mail. */ wa: boolean; whatsapp: string; me: Me | null };
+type Me = { first_name: string; last_name: string; email: string; phone: string };
+export type Agenda = { hours: Hours; sure: boolean; step: number; busy: { starts_at: string | null; duration: number }[]; address: string; street: boolean; offline: boolean; whatsapp: string; me: Me | null };
 const MOIS = new Intl.DateTimeFormat("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
 export { heures };
 

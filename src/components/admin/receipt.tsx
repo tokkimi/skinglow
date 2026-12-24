@@ -7,7 +7,7 @@ import { METHODS } from "./lists";
 import { SendDoc } from "./mail-invoice";
 
 /** Le reçu d'un rendez-vous : on note le paiement, puis il part par WhatsApp ou par e-mail. */
-export function Receipt({ id, c, mail, canMail, changed }: { id: string; c: Client; mail: boolean; canMail: boolean; changed?: () => void }) {
+export function Receipt({ id, c, canMail, changed }: { id: string; c: Client; canMail: boolean; changed?: () => void }) {
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, go] = useTransition();
@@ -17,8 +17,8 @@ export function Receipt({ id, c, mail, canMail, changed }: { id: string; c: Clie
     <div>
       <p className="t3">{chf(d.ready.total)}</p>
       <p className="mt-1 text-ink-soft">Payé le {fullDay(d.ready.paid_at!)}{d.ready.method && `, ${d.ready.method}`}</p>
-      <p className="small mt-1 mb-6">Facture {d.ready.number}. {c.first_name} préfère {mail ? "l’e-mail" : "WhatsApp"}.</p>
-      <SendDoc doc="recu" id={d.ready.id} email={c.email} phone={c.phone} url={d.ready.url} message={d.ready.message} mailFirst={mail} canMail={canMail} />
+      <p className="small mt-1 mb-6">Facture {d.ready.number}. Envoyez le reçu par e-mail ou par WhatsApp.</p>
+      <SendDoc doc="recu" id={d.ready.id} email={c.email} phone={c.phone} url={d.ready.url} message={d.ready.message} canMail={canMail} />
     </div>
   );
   return (

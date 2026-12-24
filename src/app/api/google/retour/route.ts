@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readSettings } from "@/lib/settings";
 import { isAdmin } from "@/lib/auth";
-import { canGoogle, connect, pushAll } from "@/lib/google";
+import { canGoogle, connect, pushAll, syncPauses } from "@/lib/google";
 
 export async function GET(request: NextRequest) {
   const { origin, searchParams: q } = request.nextUrl;
@@ -11,6 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     await connect(origin, code);
     await pushAll();
+    await syncPauses((await readSettings()).hours);
     return back("ok");
   } catch (e) { console.error("google", e instanceof Error ? e.message : e); return back("erreur"); }
 }

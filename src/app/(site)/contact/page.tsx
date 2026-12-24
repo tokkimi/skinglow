@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Photo } from "@/components/site/photo";
 import { CabinetMap } from "@/components/site/cabinet-map";
 import { address, instagram, publicData, tel, whatsapp } from "@/lib/settings";
-import { hasHours } from "@/lib/slots";
+import { hasHours, plage } from "@/lib/slots";
 
 export const revalidate = 600;
 export const metadata: Metadata = { title: "Contact et accès à Chêne-Bourg", description: "Skin Glow Geneva, cabinet privé de soins du visage à Chêne-Bourg, près de Genève. Adresse, horaires, téléphone, WhatsApp et plan d’accès.", alternates: { canonical: "/contact" } };
@@ -26,7 +26,7 @@ export default async function Contact() {
         </div>
         {hasHours(s.hours) ? (
           <div className="mt-10"><h2 className="t3">Horaires</h2>
-            <dl className="mt-3">{DAYS.map((d, i) => <div key={d} className="flex justify-between border-b border-line py-2.5"><dt>{d}</dt><dd className="tabular-nums text-ink-soft">{s.hours[i] ? `${s.hours[i]!.from} à ${s.hours[i]!.to}` : "Fermé"}</dd></div>)}</dl>
+            <dl className="mt-3">{DAYS.map((d, i) => <div key={d} className="flex justify-between border-b border-line py-2.5"><dt>{d}</dt><dd className="tabular-nums text-ink-soft">{s.hours[i] ? plage(s.hours[i]!) : "Fermé"}</dd></div>)}</dl>
           </div>
         ) : <p className="mt-8 text-ink-soft">Le cabinet reçoit uniquement sur rendez-vous.</p>}
         <BookLink className="btn btn-primary mt-9 max-sm:w-full">Prendre rendez-vous</BookLink>

@@ -21,7 +21,6 @@ const schema = z.object({
   last_name: z.string().trim().min(1).max(60),
   email: z.email().max(120),
   phone: z.string().trim().regex(/^[+\d][\d\s().-]{7,20}$/),
-  remind_by: z.enum(["whatsapp", "email"]),
   message: z.string().trim().max(1200),
   scan: z.string().max(600),
   website: z.string().max(0), // champ piège pour les robots
@@ -55,7 +54,7 @@ export async function book(input: BookingInput): Promise<{ ok: true; token: stri
     // Une fiche déjà connue n'est jamais reliée d'office : seul le cabinet peut le faire.
     const client = (await db.one<Client>("clients", { email })) ?? (await db.insert<Client>("clients", { account_id: me?.id ?? null, first_name: d.first_name, last_name: d.last_name, email, phone: d.phone }));
     const saved = await db.insert<Appointment>("appointments", {
-      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: d.remind_by, duration, status: sure ? "confirme" : "demande", source: d.scan ? "scan" : "site",
+      client_id: client.id, account_id: me?.id ?? client.account_id ?? null, soins: d.soins, remind_by: "email", duration, status: sure ? "confirme" : "demande", source: d.scan ? "scan" : "site",
       starts_at: toInstant(d.day, d.time), preference: "",
       message: [d.message, d.scan && `Observations du scan : ${d.scan}`, client.phone && client.phone !== d.phone && `Téléphone indiqué : ${d.phone}`].filter(Boolean).join("\n"),
     });
