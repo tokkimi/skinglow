@@ -16,6 +16,7 @@ import { visitLines } from "@/lib/message";
 import { docUrl, sendDoc } from "@/lib/doc";
 import { tarifs } from "@/lib/tarifs";
 import { whatsappDoc } from "@/lib/mails";
+import { brancher, debrancher, essai } from "@/lib/whatsapp";
 import { notifyFromAdmin } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { MODULES } from "@/lib/skin/engine";
@@ -174,6 +175,25 @@ export async function blockTime(_: State, f: FormData): Promise<State> {
   return { ok: "C’est bloqué." };
 }
 export async function unblockTime(f: FormData) { await requireAdmin(); try { await unblock(str(f, "id", 200)); } catch (e) { console.error(e); } done(); }
+/** La clé n'est jamais renvoyée au navigateur ni écrite dans les journaux. */
+export async function connectWhatsapp(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const cle = str(f, "cle", 200).trim();
+  if (!/^[\w-]{16,200}$/.test(cle)) return { error: "Cette clé n’est pas complète. Copiez-la à nouveau depuis YCloud." };
+  try { const n = await brancher(cle); done(); return { ok: `Le ${n} est branché.` }; }
+  catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    console.error("whatsapp", m);
+    return { error: m === "aucun" ? "La clé fonctionne, mais aucun numéro WhatsApp n’est encore connecté dans YCloud. Scannez d’abord le QR code." : m === "numero" ? "Aucun numéro de ce compte YCloud ne correspond au téléphone du cabinet." : /^ycloud 40[13]/.test(m) ? "YCloud refuse cette clé. Créez-en une nouvelle et réessayez." : "Le branchement n’a pas abouti. Réessayez dans un instant." };
+  }
+}
+export async function disconnectWhatsapp() { await requireAdmin(); await debrancher(); done(); }
+export async function testWhatsapp(_: State, f: FormData): Promise<State> {
+  await requireAdmin();
+  const phone = str(f, "phone", 21);
+  if (!/^[+\d][\d\s().-]{7,20}$/.test(phone)) return { error: "Vérifiez le numéro." };
+  try { await essai(phone); return { ok: "Essai envoyé." }; } catch (e) { console.error("whatsapp", e instanceof Error ? e.message : e); return { error: "L’essai n’est pas parti. Vérifiez le numéro et le crédit de votre compte YCloud." }; }
+}
 export async function disconnectGoogle() { await requireAdmin(); await disconnect(); done(); }
 /** Envoie l'e-mail relu à l'écran, ou note seulement le rappel fait depuis la messagerie. */
 export async function notify(id: string, kind: "confirme" | "rappel" | "propose" | "annule", mail: { subject: string; text: string } | null): Promise<State> {

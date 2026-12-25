@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const c = await db.one<Client>("clients", { id: a.client_id });
     if (!c) continue;
     try {
-      const wa = parWhatsapp(a, c) && (await sendWhatsapp("rappel", a, c).then(() => true, (e) => { console.error("rappel", e instanceof Error ? e.message : e); return false; }));
+      const wa = (await parWhatsapp(a, c)) && (await sendWhatsapp("rappel", a, c).then(() => true, (e) => { console.error("rappel", e instanceof Error ? e.message : e); return false; }));
       // WhatsApp absent ou refusé : le rappel part par e-mail plutôt que pas du tout.
       if (wa) { /* envoyé */ }
       else if (canMail() && c.email) { const m = rappel(a, c, s); await sendMail(c.email, m.subject, m.text, s.email || undefined, m.extra); }

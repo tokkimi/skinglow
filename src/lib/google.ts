@@ -15,8 +15,8 @@ const MARK = "skinglow", ABSENCE = "skinglow_absence";
 export const canGoogle = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && !DEMO);
 
 const key = () => createHash("sha256").update(`google|${process.env.APP_SECRET}`).digest();
-const seal = (v: string) => { const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key(), iv); const b = Buffer.concat([c.update(v, "utf8"), c.final()]); return Buffer.concat([iv, c.getAuthTag(), b]).toString("base64"); };
-const open = (v: string) => { const b = Buffer.from(v, "base64"), d = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"); };
+export const seal = (v: string) => { const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key(), iv); const b = Buffer.concat([c.update(v, "utf8"), c.final()]); return Buffer.concat([iv, c.getAuthTag(), b]).toString("base64"); };
+export const open = (v: string) => { const b = Buffer.from(v, "base64"), d = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"); };
 
 type Row = { id: number; google_token: string | null };
 const row = () => db.one<Row>("admin", { id: 1 });

@@ -20,7 +20,7 @@ export async function notifyBooking(a: Appointment, c: Client, phone: string, s:
   if (canMail() && to) jobs.push(envoyer(to, m.gerante, c.email));
   if (canMail() && c.email) jobs.push(envoyer(c.email, m.cliente, s.email).then(() => (attente ? null : confirme(a))));
   // L'e-mail garde l'adresse et le lien ; WhatsApp s'ajoute pour celles qui l'ont choisi.
-  if (!attente && parWhatsapp(a, c)) jobs.push(sendWhatsapp("confirme", a, c));
+  if (!attente && (await parWhatsapp(a, c))) jobs.push(sendWhatsapp("confirme", a, c));
   await lancer(jobs);
 }
 
@@ -41,7 +41,7 @@ export async function notifyFromAdmin(before: Appointment, a: Appointment): Prom
   const nouveau = before.status === "demande", bouge = before.status === "confirme" && before.starts_at && Date.parse(before.starts_at) !== Date.parse(a.starts_at);
   if (!nouveau && !bouge) return null;
   const c = await db.one<Client>("clients", { id: a.client_id }), s = await readSettings();
-  if (c && parWhatsapp(a, c)) await sendWhatsapp("confirme", a, c).catch((e) => console.error("whatsapp", e instanceof Error ? e.message : e));
+  if (c && (await parWhatsapp(a, c))) await sendWhatsapp("confirme", a, c).catch((e) => console.error("whatsapp", e instanceof Error ? e.message : e));
   if (!canMail() || !c?.email) return null;
   await envoyer(c.email, nouveau ? confirmation(a, c, s) : deplaceParCabinet(a, c, before.starts_at!), s.email);
   await confirme(a);

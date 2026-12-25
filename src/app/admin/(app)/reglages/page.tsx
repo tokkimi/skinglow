@@ -2,13 +2,14 @@ import { ContactForm, HoursForm, LegalForm, MessagesForm, PasswordForm } from "@
 import { disconnectGoogle } from "@/app/admin/actions";
 import { canGoogle, googleConnected } from "@/lib/google";
 import { canMail } from "@/lib/mail";
-import { canWhatsapp } from "@/lib/whatsapp";
+import { WhatsappForm } from "@/components/admin/whatsapp-form";
+import { etatWhatsapp } from "@/lib/whatsapp";
 import { readSettings } from "@/lib/settings";
 
 const RETOUR: Record<string, string> = { ok: "Google Agenda est connecté. Vos prochains rendez-vous viennent d’y être ajoutés.", refus: "La connexion a été interrompue. Réessayez.", erreur: "Google n’a pas accepté la connexion. Réessayez.", indisponible: "La connexion à Google n’est pas encore activée sur ce site." };
 
 export default async function Reglages({ searchParams }: PageProps<"/admin/reglages">) {
-  const [s, linked, q] = await Promise.all([readSettings(), googleConnected(), searchParams]);
+  const [s, linked, q, wa] = await Promise.all([readSettings(), googleConnected(), searchParams, etatWhatsapp()]);
   const etat = (ok: boolean) => <span className={`whitespace-nowrap ${ok ? "text-success" : "text-muted"}`}>{ok ? "Branché" : "À brancher"}</span>;
   const box = (title: string, note: string, form: React.ReactNode) => <section className="up min-w-0 self-start p-6 sm:p-8"><h2 className="t3">{title}</h2><p className="small mb-6 mt-1.5">{note}</p>{form}</section>;
   return (
@@ -24,10 +25,11 @@ export default async function Reglages({ searchParams }: PageProps<"/admin/regla
             : <p className="text-muted">Le bouton de connexion apparaîtra ici une fois l’accès Google activé.</p>}
           <dl className="mt-7 border-t border-line text-[0.8125rem]">
             <div className="flex justify-between py-3"><dt>Rappels automatiques par e-mail</dt><dd>{etat(canMail())}</dd></div>
-            <div className="flex justify-between py-3"><dt>Rappels automatiques sur WhatsApp</dt><dd>{etat(canWhatsapp())}</dd></div>
+            <div className="flex justify-between py-3"><dt>Rappels automatiques sur WhatsApp</dt><dd>{etat(wa.etat === "pret")}</dd></div>
           </dl>
           <p className="small">Chaque rendez-vous a aussi un bouton Rappel : le message est déjà écrit, vous l’envoyez sur WhatsApp ou par e-mail.</p>
         </>)}
+        {box("WhatsApp automatique", "Pour les clientes qui ont choisi WhatsApp. Les messages partent de votre numéro, et leurs réponses arrivent dans votre appli.", <WhatsappForm etat={wa.etat} from={wa.from} />)}
         {box("Messages aux clientes", "Ces e-mails partent à la confirmation d’un rendez-vous, puis la veille.", <MessagesForm s={s} />)}
         <div className="grid min-w-0 gap-6 self-start">
           {box("Facturation et mentions légales", "Ces informations figurent sur les factures et dans les mentions légales.", <LegalForm s={s} />)}

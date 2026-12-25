@@ -9,6 +9,8 @@ create table if not exists sg.admin (
   id int primary key default 1 check (id = 1),
   password_hash text, activation_hash text, google_token text, updated_at timestamptz not null default now()
 );
+-- Clé WhatsApp du cabinet, chiffrée par le site.
+alter table sg.admin add column if not exists whatsapp text;
 
 create table if not exists sg.soins (
   id text primary key, price numeric, promo numeric, promo_label text not null default '',
