@@ -180,11 +180,11 @@ export async function connectWhatsapp(_: State, f: FormData): Promise<State> {
   await requireAdmin();
   const cle = str(f, "cle", 200).trim();
   if (!/^[\w-]{16,200}$/.test(cle)) return { error: "Cette clé n’est pas complète. Copiez-la à nouveau depuis YCloud." };
-  try { const n = await brancher(cle); done(); return { ok: `Le ${n} est branché.` }; }
+  try { const n = await brancher(cle); done(); return { ok: n ? `Le ${n} est branché.` : "Clé enregistrée." }; }
   catch (e) {
     const m = e instanceof Error ? e.message : "";
     console.error("whatsapp", m);
-    return { error: m === "aucun" ? "La clé fonctionne, mais aucun numéro WhatsApp n’est encore connecté dans YCloud. Scannez d’abord le QR code." : m === "numero" ? "Aucun numéro de ce compte YCloud ne correspond au téléphone du cabinet." : /^ycloud 40[13]/.test(m) ? "YCloud refuse cette clé. Créez-en une nouvelle et réessayez." : "Le branchement n’a pas abouti. Réessayez dans un instant." };
+    return { error: m === "numero" ? "Aucun numéro de ce compte YCloud ne correspond au téléphone du cabinet." : /^ycloud 40[13]/.test(m) ? "YCloud refuse cette clé. Créez-en une nouvelle et réessayez." : "Le branchement n’a pas abouti. Réessayez dans un instant." };
   }
 }
 export async function disconnectWhatsapp() { await requireAdmin(); await debrancher(); done(); }

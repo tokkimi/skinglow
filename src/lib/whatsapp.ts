@@ -14,7 +14,7 @@ import { visitUrl } from "./visit";
 const API = "https://api.ycloud.com/v2";
 type Kind = "rappel" | "confirme";
 type Lien = { cle: string; waba: string; from: string };
-type Etat = "absent" | "attente" | "refuse" | "pret" | "erreur";
+type Etat = "absent" | "numero" | "attente" | "refuse" | "pret" | "erreur";
 // {{1}} prénom, {{2}} date, {{3}} heure, {{4}} soin, {{5}} lien personnel. Meta relit et approuve ces deux textes.
 const MODELES: Record<Kind, { name: string; text: string }> = {
   rappel: { name: "skinglow_rappel", text: "Bonjour {{1}},\n\nPetit rappel de votre rendez-vous chez Skin Glow Geneva, {{2}} à {{3}} : {{4}}.\n\nPour modifier ou annuler votre rendez-vous : {{5}}\n\nÀ bientôt,\nSkin Glow Geneva" },
@@ -35,12 +35,21 @@ async function lien(): Promise<Lien | null> {
   try { return r?.whatsapp ? (JSON.parse(open(r.whatsapp)) as Lien) : null; } catch { return null; }
 }
 
-/** Vérifie la clé, retrouve le numéro du cabinet et dépose les deux messages à approuver. */
+/**
+ * Vérifie la clé, retrouve le numéro du cabinet et dépose les deux messages à approuver.
+ * Sans numéro connecté, la clé est gardée quand même : le site réessaie à chaque visite des Réglages. Renvoie "" dans ce cas.
+ */
 export async function brancher(cle: string): Promise<string> {
   type N = { phoneNumber: string; wabaId: string };
   const { items = [] } = await call<{ items?: N[] }>(cle, "/whatsapp/phoneNumbers?limit=100");
   const tel = intl((await readSettings()).phone), n = items.find((x) => intl(x.phoneNumber) === tel) ?? (items.length === 1 ? items[0] : null);
-  if (!n) throw new Error(items.length ? "numero" : "aucun");
+  if (!n) {
+    console.log("whatsapp numéros", items.length);
+    if (items.length) throw new Error("numero");
+    await db.update("admin", { id: "1", whatsapp: seal(JSON.stringify({ cle, waba: "", from: "" } satisfies Lien)) } as never);
+    vu = null;
+    return "";
+  }
   const deja = (await call<{ items?: { name: string }[] }>(cle, `/whatsapp/templates?limit=100&filter.wabaId=${encodeURIComponent(n.wabaId)}`)).items ?? [];
   for (const m of Object.values(MODELES)) if (!deja.some((x) => x.name === m.name)) await call(cle, "/whatsapp/templates", { wabaId: n.wabaId, name: m.name, language: "fr", category: "UTILITY", components: [{ type: "BODY", text: m.text, example: { body_text: [EXEMPLE] } }] });
   await db.update("admin", { id: "1", whatsapp: seal(JSON.stringify({ cle, waba: n.wabaId, from: n.phoneNumber } satisfies Lien)) } as never);
@@ -53,8 +62,13 @@ let vu: { etat: Etat; from: string; until: number } | null = null;
 /** Où en est le branchement : relu chez YCloud au plus une fois toutes les cinq minutes, et toujours avant un envoi. */
 export async function etatWhatsapp(frais = false): Promise<{ etat: Etat; from: string }> {
   if (!frais && vu && vu.until > Date.now()) return vu;
-  const l = await lien();
+  let l = await lien();
   if (!l) return { etat: "absent", from: "" };
+  if (!l.from) {
+    // La clé attend son numéro : dès qu'il est connecté chez YCloud, tout se branche sans rien recoller.
+    try { if (await brancher(l.cle)) l = (await lien())!; } catch (e) { console.error("whatsapp", e instanceof Error ? e.message : e); return { etat: "erreur", from: "" }; }
+    if (!l.from) return { etat: "numero", from: "" };
+  }
   let etat: Etat = "erreur";
   try {
     const { items = [] } = await call<{ items?: { name: string; status: string }[] }>(l.cle, `/whatsapp/templates?limit=100&filter.wabaId=${encodeURIComponent(l.waba)}`);
@@ -76,7 +90,7 @@ export const essai = (phone: string) => envoyer("rappel", phone, [EXEMPLE[0], lo
 
 async function envoyer(kind: Kind, phone: string, valeurs: string[], suivre: boolean) {
   const l = await lien();
-  if (!l) throw new Error("whatsapp non branché");
+  if (!l?.from) throw new Error("whatsapp non branché");
   const m = await call<{ id?: string; status?: string }>(l.cle, "/whatsapp/messages/sendDirectly", { from: l.from, to: `+${intl(phone)}`, type: "template", template: { name: MODELES[kind].name, language: { code: "fr", policy: "deterministic" }, components: [{ type: "body", parameters: valeurs.map((text) => ({ type: "text", text })) }] } });
   if (m.status === "failed") throw new Error("whatsapp refusé");
   // Accepté ne veut pas dire reçu (numéro sans WhatsApp, crédit épuisé) : on regarde peu après, et l'appelant passe alors à l'e-mail.

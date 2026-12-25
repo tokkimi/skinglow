@@ -2,7 +2,7 @@
 import { connectWhatsapp, disconnectWhatsapp, testWhatsapp } from "@/app/admin/actions";
 import { Form } from "./ui";
 
-const TEXTE = { attente: "Numéro connecté. Meta relit les deux messages, en général sous 24 à 48 heures. En attendant, les rappels partent par e-mail.", refuse: "Numéro connecté, mais Meta n’a pas approuvé le message de rappel. Les rappels partent par e-mail.", pret: "Tout est branché. Les rappels partent tout seuls de votre numéro, la veille.", erreur: "YCloud ne répond pas ou la clé n’est plus valable. Les rappels partent par e-mail. Collez une nouvelle clé pour rebrancher." };
+const TEXTE = { numero: "La clé fonctionne, mais aucun numéro n’est encore connecté dans ce compte YCloud. Scannez le QR code avec WhatsApp Business, puis rouvrez cette page : le reste se fait tout seul.", attente: "Numéro connecté. Meta relit les deux messages, en général sous 24 à 48 heures. En attendant, les rappels partent par e-mail.", refuse: "Numéro connecté, mais Meta n’a pas approuvé le message de rappel. Les rappels partent par e-mail.", pret: "Tout est branché. Les rappels partent tout seuls de votre numéro, la veille.", erreur: "YCloud ne répond pas ou la clé n’est plus valable. Les rappels partent par e-mail. Collez une nouvelle clé pour rebrancher." };
 export function WhatsappForm({ etat, from }: { etat: "absent" | keyof typeof TEXTE; from: string }) {
   return (
     <div className="grid gap-6">
