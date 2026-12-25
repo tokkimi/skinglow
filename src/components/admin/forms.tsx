@@ -133,7 +133,7 @@ export function MessagesForm({ s }: { s: Settings }) {
       <label><span className="label">Confirmation, message</span><textarea className="field min-h-60" name="confirm" defaultValue={s.confirm} /></label>
       <label><span className="label">Rappel, objet</span><input className="field" name="reminder_subject" defaultValue={s.reminder_subject} /></label>
       <label><span className="label">Rappel, message</span><textarea className="field min-h-60" name="reminder" defaultValue={s.reminder} /></label>
-      <label className="flex items-start gap-3"><input type="checkbox" name="auto_reminders" defaultChecked={s.auto_reminders} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />Envoyer le rappel par e-mail la veille, automatiquement</label>
+      <label className="flex items-start gap-3"><input type="checkbox" name="auto_reminders" defaultChecked={s.auto_reminders} className="mt-1 size-[1.15rem] shrink-0 accent-[var(--cocoa)]" />Envoyer le rappel la veille, automatiquement</label>
       <p className="small">Remplacés automatiquement : {"{prenom} {date} {heure} {soin} {adresse} {telephone}"}</p>
     </Form>
   );

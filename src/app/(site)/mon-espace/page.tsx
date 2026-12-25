@@ -12,7 +12,7 @@ export default async function MonEspace({ searchParams }: PageProps<"/mon-espace
   return (
     <Espace
       key={vue} vue={vue} demo={DEMO} whatsapp={whatsapp(settings, "Bonjour, ")}
-      account={a && { first_name: a.first_name, last_name: a.last_name, email: a.email, phone: a.phone }}
+      account={a && { first_name: a.first_name, last_name: a.last_name, email: a.email, phone: a.phone, remind_by: a.remind_by }}
       appointments={a ? await myAppointments(a) : []}
     />
   );

@@ -7,6 +7,7 @@ import { SCAN } from "@/content/skin-scan";
 import { addDays, amount, chf, dayOf, fullDay, longDay, shortDay, today } from "@/lib/dates";
 import { db, type Client, type Appointment, type Invoice } from "@/lib/db";
 import { canMail } from "@/lib/mail";
+import { canWhatsapp } from "@/lib/whatsapp";
 import { readSettings, readSoins } from "@/lib/settings";
 
 const PAGES: Record<string, string> = { "/": "Accueil", "/soins": "Les soins", "/cures": "Les cures", "/skin-scanner": "Skin Scanner", "/rendez-vous": "Rendez-vous", "/contact": "Contact", "/cgv": "CGV", "/cgu": "Conditions d’utilisation", "/confidentialite": "Confidentialité", "/mentions-legales": "Mentions légales" };
@@ -20,7 +21,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const waiting = appts.filter((a) => a.status === "demande").sort((a, b) => a.created_at.localeCompare(b.created_at));
   const next = appts.filter((a) => a.status === "confirme" && a.starts_at && dayOf(a.starts_at) >= t).sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!));
   const fresh = appts.filter(isNew).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const tomorrow = next.filter((a) => dayOf(a.starts_at!) === addDays(t, 1) && !a.reminded_at);
+  const tomorrow = next.filter((a) => dayOf(a.starts_at!) === addDays(t, 1) && !a.reminded_at && (!settings.auto_reminders || (a.remind_by === "whatsapp" ? !canWhatsapp() : !byId.get(a.client_id)?.email)));
   const income = invoices.filter((i) => i.status === "payee" && i.paid_at?.startsWith(month)).reduce((n, i) => n + Number(i.total), 0);
   const due = invoices.filter((i) => i.status === "a_payer").reduce((n, i) => n + Number(i.total), 0);
   const delta = (now: number, before: number) => (before ? `${now >= before ? "+" : "−"}${Math.abs(Math.round(((now - before) / before) * 100))} % sur la période précédente` : "Pas encore de comparaison");

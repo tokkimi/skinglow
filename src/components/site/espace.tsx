@@ -13,7 +13,8 @@ import { Ligne, Total } from "./total";
 import { Visit } from "./visit";
 import { MAX_CART, SoinLink, useSoins } from "./soins-provider";
 
-type Me = Pick<Account, "first_name" | "last_name" | "email" | "phone">;
+import { Canal } from "./canal";
+type Me = Pick<Account, "first_name" | "last_name" | "email" | "phone" | "remind_by">;
 const VUES = [["agenda", "Agenda"], ["wishlist", "Wishlist"], ["panier", "Panier"], ["profil", "Profil"]] as const;
 
 export function Espace({ account, appointments, vue, demo, whatsapp }: { account: Me | null; appointments: MyAppointment[]; vue: string; demo: boolean; whatsapp: string }) {
@@ -151,6 +152,7 @@ function Entree({ demo, whatsapp }: { demo: boolean; whatsapp: string }) {
         {neuf && <><label><span className="label">Prénom</span><input className="field" name="first_name" required autoComplete="given-name" maxLength={60} /></label><label><span className="label">Nom</span><input className="field" name="last_name" required autoComplete="family-name" maxLength={60} /></label></>}
         <label className="col-span-full"><span className="label">E-mail</span><input className="field" type="email" name="email" required autoComplete="email" maxLength={120} /></label>
         {neuf && <label className="col-span-full"><span className="label">Téléphone</span><input className="field" type="tel" name="phone" required autoComplete="tel" maxLength={21} /></label>}
+        {neuf && <Canal />}
         <label className="col-span-full"><span className="label">Mot de passe{neuf && ", 8 caractères au moins"}</span><input className="field" type="password" name="password" required minLength={neuf ? 8 : 1} autoComplete={neuf ? "new-password" : "current-password"} /></label>
         {f.state?.error && <p role="alert" className="col-span-full text-danger">{f.state.error}</p>}
         <button className="btn btn-primary col-span-full mt-1" disabled={f.pending}>{f.pending ? "Un instant" : neuf ? "Créer mon espace" : "Se connecter"}</button>
@@ -172,6 +174,7 @@ function Profil({ me }: { me: Me }) {
         <label><span className="label">Nom</span><input className="field" name="last_name" required defaultValue={me.last_name} maxLength={60} /></label>
         <p className="col-span-full"><span className="label">E-mail</span><span className="text-ink-soft">{me.email}</span></p>
         <label className="col-span-full"><span className="label">Téléphone</span><input className="field" type="tel" name="phone" required defaultValue={me.phone} maxLength={21} /></label>
+        <Canal value={me.remind_by} />
         <details className="col-span-full"><summary className="link w-fit">Changer mon mot de passe</summary><div className="mt-4 grid gap-4"><label><span className="label">Mot de passe actuel</span><input className="field" type="password" name="password" autoComplete="current-password" /></label><label><span className="label">Nouveau mot de passe</span><input className="field" type="password" name="new_password" autoComplete="new-password" /></label></div></details>
         {f.state?.error && <p role="alert" className="col-span-full text-danger">{f.state.error}</p>}
         {f.state?.ok && <p role="status" className="col-span-full text-success">{f.state.ok}</p>}

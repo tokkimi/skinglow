@@ -30,7 +30,7 @@ export function reservation(a: Appointment, c: Client, phone: string, s: Setting
     gerante: {
       subject: `${attente ? "Rendez-vous à confirmer" : "Nouveau rendez-vous"} : ${nom(c)}, ${longDay(dayOf(a.starts_at!))}`,
       text: para(attente ? "Une nouvelle demande vient d’arriver. Elle attend votre confirmation." : "Un nouveau rendez-vous vient d’être pris en ligne.", a.message, AGENDA),
-      extra: { titre: attente ? "Rendez-vous à confirmer" : "Nouveau rendez-vous", details: [...joindre(c, phone), ...lignes] },
+      extra: { titre: attente ? "Rendez-vous à confirmer" : "Nouveau rendez-vous", details: [...joindre(c, phone), ...lignes, ["Notifications", a.remind_by === "whatsapp" ? "WhatsApp" : "E-mail"]] },
     },
     cliente: attente
       ? { subject: "Votre demande de rendez-vous est bien reçue", text: para(`Bonjour ${c.first_name},`, "Votre demande de rendez-vous est bien arrivée et votre créneau est réservé. Vous recevrez un message dès que le cabinet l’aura confirmé.", lien(a), FIN), extra: { details: lignes } }

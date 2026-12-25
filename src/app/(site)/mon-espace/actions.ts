@@ -15,7 +15,7 @@ const lists = z.object({ wishlist: ids, cart: ids.transform((a) => a.slice(0, 5)
 const parse = (v: unknown) => { try { return lists.parse(JSON.parse(String(v))); } catch { return { wishlist: [], cart: [] }; } };
 const limited = async (k: string) => !rateLimit(`${k}:${clientIp({ headers: await headers() } as Request)}`, 8, 900_000);
 const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
-const person = z.object({ first_name: z.string().trim().min(1).max(60), last_name: z.string().trim().min(1).max(60), phone: z.string().trim().regex(/^[+\d][\d\s().-]{7,20}$/) });
+const person = z.object({ first_name: z.string().trim().min(1).max(60), last_name: z.string().trim().min(1).max(60), phone: z.string().trim().regex(/^[+\d][\d\s().-]{7,20}$/), remind_by: z.enum(["whatsapp", "email"]) });
 
 export async function signIn(_: State, f: FormData): Promise<State> {
   if (DEMO) return { error: SOON };
@@ -65,6 +65,8 @@ export async function saveProfile(_: State, f: FormData): Promise<State> {
   if (next && (next.length < 8 || !checkPassword(String(f.get("password") ?? ""), a.password_hash))) return { error: next.length < 8 ? "Le nouveau mot de passe doit avoir au moins 8 caractères." : "Le mot de passe actuel est incorrect." };
   const saved = await db.update<Account>("accounts", { id: a.id, ...p.data, ...(next ? { password_hash: hashPassword(next) } : {}) });
   if (next) await openAccount(saved);
+  // Le choix vaut aussi pour les rendez-vous déjà pris.
+  if (p.data.remind_by !== a.remind_by) for (const r of await db.list<Appointment>("appointments", { account_id: a.id })) if (r.starts_at && Date.parse(r.starts_at) > Date.now() && r.remind_by !== p.data.remind_by) await db.update<Appointment>("appointments", { id: r.id, remind_by: p.data.remind_by });
   return { ok: "Enregistré." };
 }
 export async function deleteAccount() {

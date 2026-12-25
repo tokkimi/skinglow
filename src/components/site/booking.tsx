@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { book } from "@/app/(site)/rendez-vous/actions";
 import { longDay } from "@/lib/dates";
+import { Canal, type By } from "./canal";
 import { Close } from "./icons";
 import { cachedAgenda, readAgenda, SlotPicker, type Agenda } from "./slot-picker";
 import { bascule, reservables, seSuffit } from "@/content/soins";
@@ -24,6 +25,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
   const [scan, setScan] = useState("");
   const [withScan, setWithScan] = useState(false);
   const [name, setName] = useState("");
+  const [by, setBy] = useState<By>("email");
   const [error, setError] = useState("");
   const [token, setToken] = useState("");
   const [pending, go] = useTransition();
@@ -50,13 +52,13 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
     setError("");
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     if (data?.offline) {
-      const text = `Bonjour, je souhaite prendre rendez-vous.\n\nSoins : ${names}\nQuand : ${when}\nNom : ${f.first_name} ${f.last_name}\nE-mail : ${f.email}\nTéléphone : ${f.phone}${withScan && scan ? `\nSkin Scanner : ${scan}` : ""}`;
+      const text = `Bonjour, je souhaite prendre rendez-vous.\n\nSoins : ${names}\nQuand : ${when}\nNom : ${f.first_name} ${f.last_name}\nE-mail : ${f.email}\nTéléphone : ${f.phone}\nNotifications : ${f.remind_by === "whatsapp" ? "WhatsApp" : "e-mail"}${withScan && scan ? `\nSkin Scanner : ${scan}` : ""}`;
       window.open(`${data.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
       return;
     }
     go(async () => {
-      const r = await book({ soins: picked as never, day, time, first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, message: f.message ?? "", scan: withScan ? scan : "", website: f.website ?? "" }).catch(() => ({ ok: false as const, error: "La demande n’est pas partie. Vérifiez votre connexion et réessayez." }));
-      if (r.ok) { setName(f.first_name.trim()); setToken(r.token); try { if (r.ref) sessionStorage.setItem("sg-ref", r.ref); } catch {} booked(picked); setStep("merci"); }
+      const r = await book({ soins: picked as never, day, time, first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, remind_by: f.remind_by as By, message: f.message ?? "", scan: withScan ? scan : "", website: f.website ?? "" }).catch(() => ({ ok: false as const, error: "La demande n’est pas partie. Vérifiez votre connexion et réessayez." }));
+      if (r.ok) { setName(f.first_name.trim()); setBy(f.remind_by as By); setToken(r.token); try { if (r.ref) sessionStorage.setItem("sg-ref", r.ref); } catch {} booked(picked); setStep("merci"); }
       else { setError(r.error); if (/créneau/.test(r.error)) { void load().catch(() => {}); setTime(""); setStep("agenda"); } }
     });
   };
@@ -73,7 +75,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
         <Total list={list} className="mx-auto mt-5 max-w-[19rem] border-t border-line pt-4 text-left" />
         <p className="small mt-3">Le règlement se fait au cabinet.</p>
         <address className="in mx-auto mt-6 w-fit px-6 py-4 not-italic">Skin Glow Geneva<br />{data?.address}</address>
-        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}La confirmation puis le rappel arrivent par e-mail.{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
+        <p className="small mx-auto mt-4 max-w-[22rem]">{sure ? "" : "Skin Glow vous confirme ce créneau rapidement. "}{by === "whatsapp" ? "La confirmation arrive par e-mail et votre rappel sur WhatsApp, ou par e-mail si le message ne passe pas." : "La confirmation puis le rappel arrivent par e-mail."}{data?.street ? "" : " L’adresse complète vous sera envoyée."}</p>
         <p className="t3 mt-6">À très vite !</p>
         <div className="mt-7 grid gap-3">
           <Link href="/mon-espace" onClick={onClose} className="btn">{data?.me ? "Voir mes rendez-vous" : "Créer mon espace"}</Link>
@@ -121,6 +123,7 @@ export function Booking({ initial, onClose }: { initial: string[]; onClose?: () 
           <label><span className="label">Nom</span><input className="field" name="last_name" required autoComplete="family-name" maxLength={60} defaultValue={data?.me?.last_name} /></label>
           <label className="col-span-2"><span className="label">E-mail</span><input className="field" type="email" name="email" required autoComplete="email" maxLength={120} defaultValue={data?.me?.email} /></label>
           <label className="col-span-2"><span className="label">Téléphone</span><input className="field" type="tel" name="phone" required autoComplete="tel" maxLength={21} defaultValue={data?.me?.phone} /></label>
+          <Canal value={data?.me?.remind_by} />
           <label className="col-span-2"><span className="label">Un mot sur votre peau (facultatif)</span><textarea className="field min-h-20" name="message" maxLength={1200} /></label>
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[999rem]" />
           {scan && <label className="col-span-2 flex items-start gap-3 text-[0.8125rem]"><input type="checkbox" checked={withScan} onChange={(e) => setWithScan(e.target.checked)} className="mt-0.5 size-4 accent-[var(--cocoa)]" /><span>Joindre mon Skin Scanner : {scan}. La photo n’est pas envoyée.</span></label>}

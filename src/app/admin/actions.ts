@@ -122,7 +122,7 @@ export async function saveAppointment(_: State, f: FormData): Promise<State> {
   }
   const status = (["demande", "confirme", "honore", "annule", "absent"].find((s) => s === f.get("status")) ?? "confirme") as ApptStatus;
   const account_id = (await db.one<Client>("clients", { id: client_id }))?.account_id ?? null;
-  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: "email" as const };
+  const row = { client_id, soins, starts_at: toInstant(day, time), duration: num(f.get("duration")) ?? 60, note: str(f, "note", 2000), status, preference: "", seen_at: new Date().toISOString(), remind_by: f.get("remind_by") === "whatsapp" ? "whatsapp" as const : "email" as const };
   let saved = id, prevenue: string | null = null, rate = false;
   if (id) {
     const before = await db.one<Appointment>("appointments", { id });

@@ -7,7 +7,7 @@ import { noms } from "@/content/soins";
 import { dayOf, longDay, shortDay, timeOf, heures } from "@/lib/dates";
 import type { Appointment, ApptStatus, Client } from "@/lib/db";
 import { change } from "@/lib/change";
-import { ANNULE, avecLien, fill, PROPOSE } from "@/lib/message";
+import { ANNULE, avecLien, fill, intl, PROPOSE } from "@/lib/message";
 import type { Settings } from "@/lib/settings";
 import { AppointmentForm, type SoinLite } from "./appointment-form";
 import { Receipt } from "./receipt";
@@ -46,6 +46,7 @@ export function AppointmentRow({ hideName, ...p }: P & { hideName?: boolean }) {
       <div className="mt-3.5 flex flex-wrap gap-3">
         {a.status === "demande" && <Modal label={a.starts_at ? "Confirmer" : "Fixer l’horaire"} title="Confirmer le rendez-vous" className="btn btn-primary btn-xs">{(close) => <AppointmentForm a={{ ...a, status: "confirme" }} clients={p.clients} soins={p.soins} onDone={close} submit="Confirmer" />}</Modal>}
         {a.status === "confirme" && past && <><button type="button" className="btn btn-xs" onClick={() => set("honore")}>Elle est venue</button><button type="button" className="btn btn-xs" onClick={() => set("absent")}>Absente</button></>}
+        {a.status === "confirme" && !past && a.starts_at && c && <Modal label="Rappel" title="Envoyer un rappel" className="btn btn-xs">{(close) => <Notify a={a} c={c} s={p.settings} canMail={p.canMail} close={close} kind="rappel" />}</Modal>}
         {a.status === "honore" && <Link href={`/admin/comptabilite?facturer=${a.id}`} className="btn btn-xs">Facturer</Link>}
         {c && (a.status === "honore" || (a.status === "confirme" && past)) && <Modal label="Reçu" title="Reçu de paiement" className="btn btn-xs">{() => <Receipt id={a.id} c={c} canMail={p.canMail} />}</Modal>}
         <Modal label="Ouvrir" title="Rendez-vous" className="btn btn-xs">{(close) => <Sheet {...p} close={close} />}</Modal>
@@ -78,7 +79,7 @@ export function Sheet({ a: row, client: c, clients, soins, settings, canMail, cl
       <div className="mt-5 border-t border-line pt-5">
         {c ? <Link href={`/admin/clientes/${c.id}`} className="link font-medium">{nameOf(c)}</Link> : nameOf(c)}
         {c && <p className="mt-1 break-words text-[0.875rem] text-ink-soft">{c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>}{c.phone && c.email && <br />}{c.email}</p>}
-        <p className="small mt-1">{[c && !c.email ? "Pas d’e-mail dans sa fiche, elle ne recevra pas de rappel" : "Rappel par e-mail la veille", a.confirmed_at && `confirmation envoyée le ${shortDay(dayOf(a.confirmed_at))}`, a.reminded_at && `rappel envoyé le ${shortDay(dayOf(a.reminded_at))}`].filter(Boolean).join(", ")}</p>
+        <p className="small mt-1">{[`Rappel par ${a.remind_by === "whatsapp" ? "WhatsApp" : "e-mail"}`, c && !c.email && a.remind_by === "email" && "pas d’e-mail dans sa fiche", a.confirmed_at && `confirmation envoyée le ${shortDay(dayOf(a.confirmed_at))}`, a.reminded_at && `rappel envoyé le ${shortDay(dayOf(a.reminded_at))}`].filter(Boolean).join(", ")}</p>
       </div>
       {(a.message || a.note) && <p className="mt-4 whitespace-pre-line rounded-[0.8rem] bg-bg-soft px-4 py-2.5 text-[0.8125rem] text-ink-soft">{[a.message, a.note].filter(Boolean).join("\n")}</p>}
       {view === "cancel" ? (
@@ -114,7 +115,7 @@ function Propose({ a, done }: { a: Appointment; done: (at: string) => void }) {
   );
 }
 
-/** Message écrit d'avance, relu puis envoyé par e-mail. */
+/** Message écrit d'avance, relu puis envoyé sur WhatsApp ou par e-mail, le choix de la cliente en premier. */
 function Notify({ a, c, s, canMail, close, kind: first_kind }: { a: Appointment; c: Client; s: Settings; canMail: boolean; close: () => void; kind: Kind }) {
   const [kind, setKind] = useState<Kind>(first_kind);
   const [link, setLink] = useState("");
@@ -130,16 +131,18 @@ function Notify({ a, c, s, canMail, close, kind: first_kind }: { a: Appointment;
   const pick = (k: Kind, url = link) => { const [x, y] = model(k, url); setKind(k); setSubject(x); setText(y); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { let off = false; void visitLink(a.id).then((url) => { if (!off) { setLink(url); pick(first_kind, url); } }).catch(() => !off && setState({ error: "Le lien n’a pas pu être préparé. Fermez puis rouvrez." })); return () => { off = true; }; }, []);
-  const send = () => go(async () => { const r = await notify(a.id, kind, { subject, text }); setState(r); if (r?.ok) setTimeout(close, 900); });
+  const tel = intl(c.phone), first = tel && (a.remind_by === "whatsapp" || !c.email) ? "whatsapp" : "email", cls = (k: string) => `btn btn-sm ${k === first ? "btn-primary -order-1" : ""}`;
+  const send = (mail: boolean) => go(async () => { const r = await notify(a.id, kind, mail ? { subject, text } : null); setState(r); if (r?.ok) setTimeout(close, 900); });
   if (!link) return <p className={state?.error ? "text-danger" : "text-muted"} role="status">{state?.error ?? "Un instant"}</p>;
   return (
     <div className="grid gap-5">
       {(kind === "confirme" || kind === "rappel") && <div className="grid grid-cols-2 gap-4">{([["confirme", "Confirmation"], ["rappel", "Rappel"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)} className="pick h-12">{l}</button>)}</div>}
-      <p className="small">{c.email ? `À ${c.email}` : `${c.first_name} n’a pas d’e-mail : ajoutez-le dans sa fiche, ou appelez-la${c.phone ? ` au ${c.phone}` : ""}.`}</p>
+      <p className="small">{c.first_name} a choisi {a.remind_by === "whatsapp" ? "WhatsApp" : "l’e-mail"}. {[c.phone, c.email].filter(Boolean).join(", ") || "Ajoutez son numéro ou son e-mail dans sa fiche."}</p>
       <label><span className="label">Message</span><textarea className="field min-h-64" value={text} onChange={(e) => setText(e.target.value)} /></label>
       <label><span className="label">Objet de l’e-mail</span><input className="field" value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
       <div className="flex flex-wrap gap-3">
-        {c.email && <button type="button" className="btn btn-sm btn-primary" disabled={busy || !canMail || Boolean(state?.ok)} onClick={send}>{busy ? "Envoi en cours" : "Envoyer l’e-mail"}</button>}
+        {tel && <a className={cls("whatsapp")} href={`https://wa.me/${tel}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => send(false)}>Envoyer sur WhatsApp</a>}
+        {c.email && <button type="button" className={cls("email")} disabled={busy || !canMail || Boolean(state?.ok)} onClick={() => send(true)}>{busy ? "Envoi en cours" : "Envoyer l’e-mail"}</button>}
       </div>
       {c.email && !canMail && <p className="small">L’envoi par e-mail sera actif dès que Resend sera branché.</p>}
       {state?.ok && <p role="status" className="text-success">{state.ok}</p>}{state?.error && <p role="alert" className="text-danger">{state.error}</p>}
