@@ -10,7 +10,7 @@ import { Check, ShieldCheck } from "lucide-react";
 import { BookLink } from "./site/book-link";
 import { Price } from "./site/price";
 import { Ligne, Total } from "./site/total";
-import { CameraIcon, Close, Heart } from "./site/icons";
+import { Arrow, CameraIcon, Close, Heart } from "./site/icons";
 import { MAX_CART, SoinLink, useSoins } from "./site/soins-provider";
 import { chf } from "@/lib/dates";
 import type { SoinPublic } from "@/lib/settings";
@@ -167,9 +167,23 @@ function Result({ a, shot, markers, again }: { a: SkinAnalysis; shot: Shot; mark
   const zones = reco.flagged;
   const calm = React.useMemo(() => MODULES.map((id) => a.modules.find((m) => m.id === id)!).filter((m) => m && !zones.includes(m)), [a, zones]);
   const pages = zones.length + 1;
+  // Première zone visible, et combien tiennent à l'écran : 1 sur téléphone, 2 sur tablette, 4 sur ordinateur.
   const [at, setAt] = React.useState(0);
+  const [par, setPar] = React.useState(1);
+  // Ouverts partout en même temps, pour que les cartes restent alignées.
+  const [gestes, setGestes] = React.useState(false);
   const rail = React.useRef<HTMLDivElement>(null);
-  const go = (i: number) => { const el = rail.current; if (el) el.scrollTo({ left: Math.max(0, Math.min(pages - 1, i)) * el.clientWidth, behavior: "smooth" }); };
+  const noms = [...zones.map((m) => t.modules[m.id].name), "Le reste de votre peau"];
+  const pas = (el: HTMLElement) => (el.children.length > 1 ? (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft : el.clientWidth);
+  React.useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const mesure = () => setPar(Math.max(1, Math.floor(el.clientWidth / pas(el) + 0.05)));
+    const ro = new ResizeObserver(mesure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const go = (i: number) => { const el = rail.current; if (el) el.scrollTo({ left: Math.max(0, Math.min(pages - 1, i)) * pas(el), behavior: "smooth" }); };
   React.useEffect(() => { try { sessionStorage.setItem("sg-scan", zones.slice(0, 5).map((x) => t.modules[x.id].name.toLowerCase()).join(", ")); } catch {} }, [zones]);
 
   return (
@@ -182,33 +196,30 @@ function Result({ a, shot, markers, again }: { a: SkinAnalysis; shot: Shot; mark
       {a.referral && <div className="mx-auto mt-6 max-w-[34rem] rounded-[1.25rem] border border-danger/40 p-5"><h2 className="font-medium text-danger">{t.medicalReferralTitle}</h2><p className="mt-1 text-ink-soft">{a.referral}</p></div>}
       {reco.calme && !reco.avis && <p className="mx-auto mt-4 max-w-[34rem] text-center text-ink-soft">Votre peau montre des signes de sensibilité : on l’apaise d’abord. Peeling, lame et aiguilles attendront.</p>}
 
-      {pages > 1 && <Balls count={pages} at={at} go={go} names={[...zones.map((m) => t.modules[m.id].name), "Le reste de votre peau"]} />}
-
-      <div ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="zones relative -mx-[1.375rem] flex snap-x snap-mandatory overflow-x-auto lg:mx-0" role="group" aria-label="Zones de votre visage">
+      {/* Le bord de la zone voisine dépasse, et une flèche de chaque côté de la photo y mène. */}
+      <div className={`bilan mt-6 ${pages > 1 ? "" : "bilan-seul"}`}>
+      {pages > 1 && ([[-1, noms[at - 1], "Zone précédente"], [1, noms[at + par], "Zone suivante"]] as const).map(([d, nom, titre]) => <button key={d} type="button" onClick={() => go(at + d)} disabled={!nom} aria-label={nom ? `${titre} : ${nom}` : titre} className={`bilan-fleche ${d < 0 ? "left-0" : "right-0"}`}><Arrow back={d < 0} /></button>)}
+      <div ref={rail} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / pas(e.currentTarget)))} className="zones bilan-rail relative snap-x snap-mandatory" role="group" aria-label="Zones de votre visage">
         {zones.map((m, i) => (
-          <section key={m.id} aria-label={t.modules[m.id].name} inert={i !== at} className="relative w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
-            <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
-              <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
-              <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
-                <div className="flex items-baseline justify-between gap-4"><h2 className="t2">{t.modules[m.id].name}</h2><span className="shrink-0 text-[0.8125rem] text-cocoa">{etat(m)}</span></div>
-                <span className="in mt-3 block h-3 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>
-                <p className="mt-4 text-ink-soft">{m.note || t.modulePriorityFallback}</p>
-                <Remedes m={m} soins={soins} calme={reco.calme} avis={reco.avis} />
-                <details className="mt-5 border-t border-line pt-3"><summary className="link w-fit text-[0.8125rem] text-muted">Mes gestes au quotidien</summary><ul className="mt-2 text-ink-soft">{t.dailyActions[m.id].map((x) => <li key={x} className="border-b border-line py-2.5 last:border-0">{x}</li>)}</ul></details>
-              </div>
+          <section key={m.id} aria-label={t.modules[m.id].name} inert={i < at || i >= at + par} className="up bilan-zone">
+            <Face shot={shot} markers={markers} modules={[m]} only={m.id} className="aspect-[4/3.6] w-full rounded-[1.25rem]" />
+            <div className="bilan-l pt-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h2 className="t2 md:!text-[1.35rem]">{t.modules[m.id].name}</h2><span className="shrink-0 text-[0.8125rem] text-cocoa">{etat(m)}</span></div>
+              <span className="in mt-3 block h-3 !rounded-full p-[3px]" role="img" aria-label={`${100 - Math.round((m.score / 9) * 100)} sur 100`}><span className="block h-full rounded-full bg-cocoa" style={{ width: `${Math.max(6, 100 - (m.score / 9) * 100)}%` }} /></span>
             </div>
+            <p className="bilan-l pb-5 pt-4 text-ink-soft">{m.note || t.modulePriorityFallback}</p>
+            <Remedes m={m} soins={soins} calme={reco.calme} avis={reco.avis} ouvert={gestes} setOuvert={setGestes} />
           </section>
         ))}
-        <section aria-label="Le reste de votre peau" inert={at !== pages - 1} className="relative w-full shrink-0 snap-center snap-always px-[1.375rem] pb-10 pt-2 lg:px-6">
-          <div className="up grid gap-6 p-3 lg:grid-cols-2 lg:gap-9 lg:p-4">
-            <Face shot={shot} markers={[]} modules={[]} className="aspect-[4/3.6] w-full rounded-[1.25rem] lg:aspect-square" />
-            <div className="px-3 pb-5 lg:py-3 lg:pl-0 lg:pr-5">
-              <h2 className="t2">{zones.length ? "Le reste de votre peau" : "Une peau en équilibre"}</h2>
-              <ul className="mt-4">{calm.map((m) => <li key={m.id} className="flex justify-between gap-4 border-b border-line py-2 last:border-0"><span>{t.modules[m.id].name}</span><span className="text-muted">{etat(m)}</span></li>)}</ul>
-              {!zones.length && !reco.avis && reco.soins[0] && <SoinCard id={reco.soins[0].soin.id} />}
-            </div>
+        <section aria-label="Le reste de votre peau" inert={pages - 1 >= at + par} className="up bilan-zone">
+          <Face shot={shot} markers={[]} modules={[]} className="aspect-[4/3.6] w-full rounded-[1.25rem]" />
+          <h2 className="bilan-l t2 pt-5 md:!text-[1.35rem]">{zones.length ? "Le reste de votre peau" : "Une peau en équilibre"}</h2>
+          <div className="bilan-l bilan-fin flex flex-col pb-2 pt-2">
+            <ul className="flex grow flex-col">{calm.map((m) => <li key={m.id} className="flex grow items-center justify-between gap-4 border-b border-line py-2 last:border-0"><span>{t.modules[m.id].name}</span><span className="text-muted">{etat(m)}</span></li>)}</ul>
+            {!zones.length && !reco.avis && reco.soins[0] && <SoinCard id={reco.soins[0].soin.id} />}
           </div>
         </section>
+      </div>
       </div>
 
       {cure && <CureConseillee cure={cure.cure} pour={cure.pour} />}
@@ -219,43 +230,43 @@ function Result({ a, shot, markers, again }: { a: SkinAnalysis; shot: Shot; mark
   );
 }
 
-/** Les boules invitent à passer à la zone suivante : celle qui vient rebondit. */
-function Balls({ count, at, go, names }: { count: number; at: number; go: (i: number) => void; names: string[] }) {
-  return (
-    <div className="mt-6 flex items-end justify-center gap-0.5" aria-label="Changer de zone" role="group">
-      {names.slice(0, count).map((n, i) => (
-        <button key={n} type="button" onClick={() => go(i)} aria-label={n} aria-current={i === at ? "step" : undefined} className="grid h-14 w-9 place-items-end justify-center">
-          <span className={`ball-box ball-sm ${i === at ? "" : i === at + 1 || (at === count - 1 && i === 0) ? "" : "ball-rest"} ${i === at ? "ball-on ball-rest" : ""}`} aria-hidden="true"><span className="ball" /><span className="ball-shadow" /></span>
-        </button>
-      ))}
-    </div>
-  );
+function Gestes({ m }: { m: ModuleFinding }) {
+  return <ul className="flex grow flex-col text-[0.8125rem] leading-snug text-ink-soft">{t.dailyActions[m.id].map((x) => <li key={x} className="flex grow items-center border-b border-line py-2.5 last:border-0">{x}</li>)}</ul>;
 }
 
-function Remedes({ m, soins, calme, avis }: { m: ModuleFinding; soins: SoinPublic[]; calme: boolean; avis: boolean }) {
-  if (avis) return <p className="mt-5 border-t border-line pt-4 text-ink-soft">Montrez d’abord ce point à un dermatologue. Skin Glow reste disponible pour en parler avec vous.</p>;
-  const list = soins.filter((s) => !s.cure_de && !s.zone_de && s.cible[m.id] && !(calme && s.intensif)).sort((x, y) => (y.cible[m.id] ?? 0) - (x.cible[m.id] ?? 0)).slice(0, 2);
+/** Les soins de la zone, posés sur les mêmes lignes d'une carte à l'autre. Un soin seul prend la place de deux, avec sa photo en grand. */
+function Remedes({ m, soins, calme, avis, ouvert, setOuvert }: { m: ModuleFinding; soins: SoinPublic[]; calme: boolean; avis: boolean; ouvert: boolean; setOuvert: (v: boolean) => void }) {
+  const list = avis ? [] : soins.filter((s) => !s.cure_de && !s.zone_de && s.cible[m.id] && !(calme && s.intensif)).sort((x, y) => (y.cible[m.id] ?? 0) - (x.cible[m.id] ?? 0)).slice(0, 2);
+  const titre = "bilan-l bilan-trait pt-4 font-medium";
+  if (!list.length) return (
+    <div className="bilan-l bilan-trait flex flex-col pb-2 pt-4" style={{ gridRow: "4 / 12" }}>
+      <p className="text-ink-soft">{avis ? "Montrez d’abord ce point à un dermatologue. Skin Glow reste disponible pour en parler avec vous." : "Un avis en cabine s’impose avant tout soin sur cette zone."}</p>
+      <h3 className="mt-5 font-medium">Mes gestes au quotidien</h3>
+      <Gestes m={m} />
+    </div>
+  );
   return (
     <>
-      <h3 className="mt-5 border-t border-line pt-4 font-medium">{list.length > 1 ? "Les soins pour cette zone" : "Le soin pour cette zone"}</h3>
-      {list.length ? list.map((s) => <SoinCard key={s.id} id={s.id} />) : <p className="mt-2 text-ink-soft">Un avis en cabine s’impose avant tout soin sur cette zone.</p>}
+      <h3 className={titre} style={{ gridRow: 4 }}>{list.length > 1 ? "Les soins pour cette zone" : "Le soin pour cette zone"}</h3>
+      {list.map((s, i) => <SoinCard key={s.id} id={s.id} ligne={5 + i * 3} seul={list.length < 2} />)}
+      <details open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)} className="bilan-l pb-2 pt-5" style={{ gridRow: 11 }}><summary className="bilan-trait pt-3 text-[0.8125rem] text-muted"><span className="link">Mes gestes au quotidien</span></summary><Gestes m={m} /></details>
     </>
   );
 }
 
-function SoinCard({ id }: { id: string }) {
+function SoinCard({ id, ligne, seul }: { id: string; ligne?: number; seul?: boolean }) {
   const { soins, wishlist, wish } = useSoins();
-  const s = soins.find((x) => x.id === id), on = wishlist.includes(id);
+  const s = soins.find((x) => x.id === id), on = wishlist.includes(id), l = ligne ? "bilan-l " : "", r = (n: number) => (ligne ? { gridRow: seul ? (n ? 8 + n : "5 / 9") : ligne + n } : undefined);
   if (!s) return null;
   return (
-    <div className="mt-4">
-      <SoinLink id={id} className="grid grid-cols-[5.25rem_1fr] items-center gap-4">
-        <Photo src={s.image} pos={s.pos} sizes="6rem" className="aspect-square w-full rounded-[1rem]" />
+    <>
+      <SoinLink id={id} className={`${l}pt-4 ${seul ? "flex flex-col gap-3" : "grid grid-cols-[5.25rem_1fr] items-start gap-4"}`} style={r(0)}>
+        <Photo src={s.image} pos={s.pos} sizes={seul ? "20rem" : "6rem"} className={seul ? "h-0 min-h-[9rem] w-full grow rounded-[1rem]" : "aspect-square w-full rounded-[1rem]"} />
         <span><span className="t3 block">{s.nom}</span><span className="small mt-0.5 block">{s.court}</span></span>
       </SoinLink>
-      <Price s={s} className="mt-2.5 text-[0.875rem]" />
-      <button type="button" aria-pressed={on} onClick={() => wish(id)} className="btn mt-3 w-full"><span className={on ? "text-cocoa" : ""}><Heart on={on} /></span>{on ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button>
-    </div>
+      <div className={`${l}pt-2.5`} style={r(1)}><Price s={s} className="text-[0.875rem]" /></div>
+      <div className={`${l}pt-3`} style={r(2)}><button type="button" aria-pressed={on} onClick={() => wish(id)} className="btn w-full"><span className={on ? "text-cocoa" : ""}><Heart on={on} /></span>{on ? "Dans ma wishlist" : "Ajouter à ma wishlist"}</button></div>
+    </>
   );
 }
 

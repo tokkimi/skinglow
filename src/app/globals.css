@@ -177,14 +177,36 @@ a:has(img), button:has(img) { -webkit-touch-callout: none; }
 .ball-box { position: relative; display: block; width: 3rem; height: 3.4rem; }
 .ball { position: absolute; left: 50%; bottom: 0.45rem; width: 1.35rem; height: 1.35rem; margin-left: -0.675rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #b98a6b 0%, #7d4c2f 30%, #4a2611 66%, #2c1408 100%); transform-origin: 50% 100%; animation: hop 3.4s infinite; }
 .ball-shadow { position: absolute; left: 50%; bottom: 0.18rem; width: 1.3rem; height: 0.36rem; margin-left: -0.65rem; border-radius: 50%; background: rgba(60, 34, 18, 0.42); filter: blur(2px); animation: hop-shadow 3.4s infinite; }
-.ball-sm { width: 1.4rem; height: 2.7rem; }
-.ball-sm .ball { width: 0.7rem; height: 0.7rem; margin-left: -0.35rem; }
-.ball-sm .ball-shadow { width: 0.7rem; height: 0.22rem; margin-left: -0.35rem; }
-.ball-rest > * { animation: none; }
-.ball-rest:not(.ball-on) > .ball { opacity: 0.45; }
-.ball-on .ball { width: 1.05rem; height: 1.05rem; margin-left: -0.525rem; }
 .zones { scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
 .zones::-webkit-scrollbar { display: none; }
+/* Bilan du scan : --cote est la marge de chaque côté, --ecart l'espace entre deux zones. */
+.bilan { --cote: 2.8rem; --ecart: 2rem; --bout: 0rem; --l: calc(100cqw - 2 * var(--cote)); position: relative; left: 50%; width: min(100vw, 100rem); transform: translateX(-50%); container-type: inline-size; }
+/* Onze lignes communes : photos, titres, soins, prix et boutons tombent au même niveau sur toutes les cartes. */
+.bilan-rail { display: grid; grid-auto-flow: column; grid-auto-columns: var(--l); grid-template-rows: repeat(11, auto); column-gap: var(--ecart); padding: 0.5rem var(--cote) 2.5rem; overflow-x: auto; }
+.bilan-zone { position: relative; display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); padding: 0.75rem; scroll-snap-align: center; scroll-snap-stop: always; }
+.bilan-l { padding-inline: 0.5rem; }
+.bilan-fin { grid-row: 3 / 12; }
+.bilan-trait { position: relative; }
+.bilan-trait::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 1px solid var(--color-line); }
+.bilan-l.bilan-trait::before { left: 0.5rem; right: 0.5rem; }
+/* Téléphone : la flèche tient entre la photo et le bord de la zone voisine. */
+.bilan-fleche { position: absolute; z-index: 2; top: calc(1.25rem + (var(--l) - 1.5rem) * 0.45); display: grid; place-items: center; width: var(--cote); height: 4.5rem; margin-top: -2.25rem; color: var(--color-cocoa); transition: opacity 0.25s; }
+.bilan-fleche svg { width: 1.6rem; height: 1.6rem; stroke-width: 1.8; }
+.bilan-fleche.left-0 svg { margin-left: calc(var(--cote) - var(--ecart)); }
+.bilan-fleche.right-0 svg { margin-right: calc(var(--cote) - var(--ecart)); }
+.bilan-fleche:disabled { opacity: 0; pointer-events: none; }
+/* Plus large : deux puis quatre zones, le début de la suivante, et les flèches tout au bord. */
+@media (min-width: 44rem) {
+  .bilan { --n: 2; --ecart: 1.5rem; --fleche: 3.5rem; --bout: 3rem; --l: calc((100cqw - 2 * var(--fleche) - var(--n) * var(--ecart) - var(--bout)) / var(--n)); }
+  .bilan-rail { margin-inline: var(--fleche); padding-inline: 0.75rem; scroll-padding-inline: 0.75rem; justify-content: safe center; mask-image: linear-gradient(to right, transparent, #000 0.75rem calc(100% - 1.75rem), transparent); }
+  .bilan-zone { scroll-snap-align: start; }
+  .bilan-zone:last-child { scroll-snap-align: end; }
+  .bilan-fleche { width: var(--fleche); }
+  .bilan-fleche svg { width: 2rem; height: 2rem; margin: 0 !important; }
+}
+@media (min-width: 64rem) { .bilan { --n: 4; } }
+.bilan-seul { --l: min(100cqw - 2.75rem, 26rem); }
+.bilan-seul .bilan-rail { justify-content: center; mask-image: none; padding-inline: 0; margin-inline: 0; }
 .cures { --bord: 1.375rem; --ecart: 1rem; --n: 2; gap: var(--ecart); padding-inline: var(--bord); scroll-padding-inline: var(--bord); }
 .cures > li { width: calc((100% - var(--ecart) * (var(--n) - 1)) / var(--n)); }
 @media (min-width: 40rem) { .cures { --n: 3; --ecart: 1.5rem; } }
